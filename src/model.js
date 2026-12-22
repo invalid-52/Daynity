@@ -46,13 +46,17 @@ export const WIDGET_INFO = {
   Time: 'Local day, month, year progress and completed focus minutes.',
   'Life stats': 'Age, days, weeks, milestones and optional 80-year reference.',
   Journal: 'Daily note with highlight, lesson, tags and future letters.',
-  'Week in bloom': 'Seven-day illustrated landscape record and postcard export.',
-  '20-minute fit': 'Find unfinished tasks that match your current time and energy.',
-  'Tasks & Timeline': 'Inbox tasks, day schedule, overlaps and morning priorities.',
-  Routines: 'Ordered step routines with templates and step timers.',
+  'Week in bloom':
+    'Seven-day illustrated landscape record and postcard export.',
+  '20-minute fit':
+    'Find unfinished tasks that match your current time and energy.',
+  'Tasks & Timeline':
+    'Inbox tasks, day schedule, overlaps and morning priorities.',
+  Routines: 'Ordered routines with a student template and daily checks.',
   'Check-in': 'Private mood, energy, morning intention and evening reflection.',
-  'Savings & Budgets': 'Monthly/category budgets, recurring bills and savings goals.',
-  'Custom trackers': 'Your own checkbox, count, duration, rating or number trackers.',
+  'Savings & Budgets': 'Monthly budgets and savings goals.',
+  'Custom trackers':
+    'Your own checkbox, count, duration, rating or number trackers.',
 }
 
 export const uid = () =>
@@ -139,7 +143,7 @@ export const total = (day, currency) =>
 
 export function csvCell(v) {
   let s = String(v ?? '')
-  if (/^[=+\-@\t\r]/.test(s)) s = "'" + s
+  if (/^\s*[=+\-@\t\r\n]/.test(s)) s = "'" + s
   if (/[",\n\r]/.test(s)) s = '"' + s.replaceAll('"', '""') + '"'
   return s
 }
@@ -224,7 +228,11 @@ export const DEFAULT_PROFILE = {
 export function fresh() {
   return {
     version: 2,
-    profile: { ...DEFAULT_PROFILE, order: [...WIDGETS], hidden: [...EXTRA_WIDGETS] },
+    profile: {
+      ...DEFAULT_PROFILE,
+      order: [...WIDGETS],
+      hidden: [...EXTRA_WIDGETS],
+    },
     days: {},
     tasks: [],
     routines: [],
@@ -290,7 +298,8 @@ export function lastDays(db, now, n) {
 export function rangeDays(db, startKey, endKey) {
   const start = localDate(startKey),
     end = localDate(endKey)
-  const count = Math.min(400, Math.max(1, daysBetween(start, end) + 1))
+  if (!validDate(startKey) || !validDate(endKey) || startKey > endKey) return []
+  const count = Math.min(400, daysBetween(start, end) + 1)
   return Array.from({ length: count }, (_, i) => {
     const date = shift(start, i),
       key = dateKey(date)
@@ -397,6 +406,101 @@ export function upgradeV1toV2(db) {
   }
 }
 
+// Reject malformed nested collections before a restore can replace local records.
+const text = (x) => typeof x === 'string'
+const record = (x) => x && typeof x === 'object' && !Array.isArray(x)
+const list = (xs, test) =>
+  xs === undefined ||
+  validList(
+    xs,
+    (x) =>
+      record(x) &&
+      text(x.id) &&
+      !Object.hasOwn(Object.prototype, x.id) &&
+      test(x),
+  )
+const optionalText = (x) => x == null || text(x)
+function validExtras(db) {
+  const p = db.profile
+  return (
+    optionalText(p.moodPrompt) &&
+    [p.dayStart, p.dayEnd].every(optionalText) &&
+    (p.glassMl == null || num(p.glassMl, 1, 10000)) &&
+    list(
+      db.tasks,
+      (t) => text(t.title) && optionalText(t.due) && optionalText(t.project),
+    ) &&
+    list(
+      db.routines,
+      (r) =>
+        text(r.name) &&
+        Array.isArray(r.steps) &&
+        list(r.steps, (s) => text(s.title) && optionalText(s.smallerTitle)),
+    ) &&
+    list(
+      db.customTrackers,
+      (t) => text(t.name) && optionalText(t.unit) && optionalText(t.color),
+    ) &&
+    list(db.milestones, (m) => text(m.title) && validDate(m.date)) &&
+    list(
+      db.futureLetters,
+      (l) => text(l.title) && text(l.body) && validDate(l.deliverOn),
+    ) &&
+    list(
+      db.experiments,
+      (x) =>
+        text(x.title) &&
+        text(x.outcome) &&
+        [x.baselineStart, x.baselineEnd, x.trialStart, x.trialEnd].every(
+          validDate,
+        ),
+    ) &&
+    list(
+      db.recurring,
+      (r) =>
+        text(r.desc) &&
+        CURRENCIES.includes(r.currency) &&
+        CATEGORIES.includes(r.cat) &&
+        integer(r.cents, 1, 1e12) &&
+        (!r.confirmedDates || Array.isArray(r.confirmedDates)),
+    ) &&
+    list(
+      db.savings,
+      (g) =>
+        text(g.name) &&
+        CURRENCIES.includes(g.currency) &&
+        integer(g.targetCents, 1, Number.MAX_SAFE_INTEGER) &&
+        list(g.contributions, (c) => Number.isFinite(c.cents)),
+    ) &&
+    (!db.hiddenObservations || Array.isArray(db.hiddenObservations)) &&
+    (!db.pinnedChange || text(db.pinnedChange.text))
+  )
+}
+function validDayExtras(d) {
+  return (
+    list(d.timeline, (b) => text(b.start) && text(b.end) && text(b.title)) &&
+    (!d.waterLogs ||
+      (Array.isArray(d.waterLogs) &&
+        d.waterLogs.every((l) => l && text(l.ts)))) &&
+    (!d.priorities || Array.isArray(d.priorities)) &&
+    (!d.routineChecks ||
+      (record(d.routineChecks) &&
+        Object.values(d.routineChecks).every(Array.isArray))) &&
+    (!d.journalMeta?.tags ||
+      (Array.isArray(d.journalMeta.tags) && d.journalMeta.tags.every(text))) &&
+    (!d.sleepRange || (text(d.sleepRange.bed) && text(d.sleepRange.wake))) &&
+    [
+      d.mood?.label,
+      d.mood?.energy,
+      d.intention,
+      d.eveningReflection,
+      d.noteToTomorrow,
+      d.journalMeta?.lesson,
+      d.journalMeta?.highlight,
+    ].every(optionalText)
+  )
+}
+
 export function validate(db) {
   if (
     !db ||
@@ -410,6 +514,7 @@ export function validate(db) {
   const p = db.profile
   const allowedWidgets = db.version === 1 ? CORE_WIDGETS : WIDGETS
   if (
+    !validExtras(db) ||
     !str(p.name, 32) ||
     !str(p.phrase, 96) ||
     !(p.birthday === '' || validDate(p.birthday)) ||
@@ -430,6 +535,7 @@ export function validate(db) {
     ([k, d]) =>
       validDate(k) &&
       d &&
+      validDayExtras(d) &&
       integer(d.water, 0, 1000) &&
       (d.sleep === null || num(d.sleep, 0, 24)) &&
       (d.steps === null || integer(d.steps, 0, 10000000)) &&
@@ -510,6 +616,15 @@ export function mergeBackups(current, incoming) {
         ...d,
         habits: mergedHabits,
         expenses: mergedExpenses,
+        steps: d.steps ?? days[k].steps,
+        sleep: d.sleep ?? days[k].sleep,
+        timeline: [
+          ...(days[k].timeline || []),
+          ...(d.timeline || []).filter(
+            (b) => !(days[k].timeline || []).some((x) => x.id === b.id),
+          ),
+        ],
+        customValues: { ...d.customValues, ...days[k].customValues },
         water: Math.max(days[k].water || 0, d.water || 0),
         focus: Math.max(days[k].focus || 0, d.focus || 0),
         note: days[k].note || d.note,
@@ -523,6 +638,12 @@ export function mergeBackups(current, incoming) {
   }
   return {
     ...cur,
+    budgets: {
+      ...inc.budgets,
+      ...cur.budgets,
+      monthly: { ...inc.budgets?.monthly, ...cur.budgets?.monthly },
+      categories: { ...inc.budgets?.categories, ...cur.budgets?.categories },
+    },
     days,
     tasks: mergeById(cur.tasks, inc.tasks),
     routines: mergeById(cur.routines, inc.routines),
@@ -541,7 +662,10 @@ export function load() {
     if (raw) {
       const parsed = JSON.parse(raw)
       if (!validate(parsed)) throw Error('Invalid file')
-      return { db: upgradeV1toV2(parsed), migratedFrom: parsed.version === 1 ? 'v1' : null }
+      return {
+        db: upgradeV1toV2(parsed),
+        migratedFrom: parsed.version === 1 ? 'v1' : null,
+      }
     }
     const old = localStorage.getItem(LEGACY_STORAGE)
     return {
@@ -596,17 +720,53 @@ export function example(now, scene) {
         ? { label: 'Calm', energy: 'medium', note: 'Steady morning.' }
         : miss
           ? null
-          : { label: i % 2 ? 'Focused' : 'Rested', energy: i % 2 ? 'high' : 'medium', note: '' },
+          : {
+              label: i % 2 ? 'Focused' : 'Rested',
+              energy: i % 2 ? 'high' : 'medium',
+              note: '',
+            },
       expenses: today
         ? [
-            { id: '1', desc: 'Coffee & toast', cat: 'food', cents: 18000, currency: 'INR' },
-            { id: '2', desc: 'Metro ride', cat: 'transport', cents: 4500, currency: 'INR' },
-            { id: '3', desc: 'Sketchbook', cat: 'shopping', cents: 26000, currency: 'INR' },
+            {
+              id: '1',
+              desc: 'Coffee & toast',
+              cat: 'food',
+              cents: 18000,
+              currency: 'INR',
+            },
+            {
+              id: '2',
+              desc: 'Metro ride',
+              cat: 'transport',
+              cents: 4500,
+              currency: 'INR',
+            },
+            {
+              id: '3',
+              desc: 'Sketchbook',
+              cat: 'shopping',
+              cents: 26000,
+              currency: 'INR',
+            },
           ]
         : i % 4 === 0
-          ? [{ id: String(i), desc: 'Groceries', cat: 'food', cents: 32000, currency: 'INR' }]
+          ? [
+              {
+                id: String(i),
+                desc: 'Groceries',
+                cat: 'food',
+                cents: 32000,
+                currency: 'INR',
+              },
+            ]
           : [],
-      note: today ? notes[0] : miss ? '' : i % 2 === 0 ? notes[i % notes.length] : '',
+      note: today
+        ? notes[0]
+        : miss
+          ? ''
+          : i % 2 === 0
+            ? notes[i % notes.length]
+            : '',
       intention: today ? 'Finish the studio layout calmly' : '',
       priorities: today ? ['t1', 't2'] : [],
       journalMeta: {
@@ -684,16 +844,42 @@ export function example(now, scene) {
       name: 'Morning reset',
       days: [0, 1, 2, 3, 4, 5, 6],
       steps: [
-        { id: 'rs1', title: 'Drink a glass of water', smallerTitle: 'Half glass', targetType: 'yesno', targetValue: 1 },
-        { id: 'rs2', title: 'Stretch neck & back', smallerTitle: '2 min stretch', targetType: 'duration', targetValue: 5 },
+        {
+          id: 'rs1',
+          title: 'Drink a glass of water',
+          smallerTitle: 'Half glass',
+          targetType: 'yesno',
+          targetValue: 1,
+        },
+        {
+          id: 'rs2',
+          title: 'Stretch neck & back',
+          smallerTitle: '2 min stretch',
+          targetType: 'duration',
+          targetValue: 5,
+        },
       ],
     },
   ]
   db.customTrackers = [
-    { id: 'c1', name: 'Tea cups', type: 'count', unit: 'cups', color: '#346945', cadence: 'daily', target: 3, direction: 'range' },
+    {
+      id: 'c1',
+      name: 'Tea cups',
+      type: 'count',
+      unit: 'cups',
+      color: '#346945',
+      cadence: 'daily',
+      target: 3,
+      direction: 'range',
+    },
   ]
   db.milestones = [
-    { id: 'm1', title: 'Studio exhibition', date: dateKey(shift(now, 45)), kind: 'countdown' },
+    {
+      id: 'm1',
+      title: 'Studio exhibition',
+      date: dateKey(shift(now, 45)),
+      kind: 'countdown',
+    },
   ]
   return db
 }

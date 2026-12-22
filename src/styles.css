@@ -1906,7 +1906,6 @@ html:has(.quiet) {
   }
 }
 
-
 /* --- Daynity V2 Additions --- */
 .app[data-appearance='dark'] {
   --ink: #f6f6ff;
@@ -2415,5 +2414,145 @@ dialog.wide-dialog {
   }
   .fit-filters {
     grid-template-columns: 1fr;
+  }
+}
+
+/* Keep chart labels legible over long date ranges. */
+.insights .card.full .pills {
+  max-width: 100%;
+  flex-wrap: wrap;
+  border-radius: 24px;
+}
+.focus .pills input::-webkit-inner-spin-button {
+  appearance: none;
+}
+.full .chart.n30 {
+  overflow-x: auto;
+  overflow-y: hidden;
+  gap: 4px;
+  padding: 4px;
+}
+.full .n30 .column {
+  min-width: 22px;
+  padding: 0 2px;
+}
+.card,
+.card > .row,
+.line > span,
+.banner h1,
+.modal,
+.preview-row {
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+.card > .row:first-child,
+.modal form > .row,
+.modal .pills,
+.focus .actions {
+  flex-wrap: wrap;
+}
+.focus .hero-copy {
+  position: relative;
+  inset: auto;
+  transform: none;
+  margin: clamp(24px, 6svh, 76px) auto 0;
+  padding-bottom: 155px;
+}
+.focus:fullscreen {
+  overflow: auto;
+}
+.focus .pills {
+  max-width: 100%;
+  flex-wrap: wrap;
+  justify-content: center;
+  border-radius: 28px;
+}
+.focus .vol-pill input {
+  width: 76px;
+  padding: 0;
+}
+.focus .vol-pill {
+  position: absolute;
+  bottom: 54px;
+  right: 0;
+}
+.focus .pills form {
+  margin: 0;
+}
+.app[data-appearance='dark']:not([data-scene='alpine'])
+  :is(.hero, .banner)
+  .landscape::after,
+.app[data-appearance='light'][data-scene='alpine']
+  :is(.hero, .banner)
+  .landscape::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(#0b183ade 0%, #0b183abf 55%, transparent);
+}
+.app[data-appearance='light'][data-scene='alpine']
+  :is(.hero, .banner)
+  .landscape::after {
+  background: linear-gradient(#f7f8f2f5, #f7f8f2cd 55%, transparent);
+}
+@media (max-width: 640px) {
+  .motion-toggle span {
+    display: none;
+  }
+  .motion-toggle,
+  .sound {
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    justify-content: center;
+  }
+  .sound span {
+    display: none;
+  }
+  .scenery {
+    gap: 4px;
+  }
+  .focus .hero-copy {
+    margin-top: 20px;
+  }
+  .modal form > .row .btn {
+    padding-inline: 14px;
+  }
+}
+@media (max-width: 380px) {
+  .switch span {
+    min-width: 96px;
+    font-size: 12px;
+  }
+  .switch .icon {
+    width: 34px;
+  }
+  .switch {
+    gap: 0;
+  }
+  .scenery {
+    width: 94%;
+    left: 3%;
+  }
+  .focus .pills button {
+    font-size: 12px;
+    padding: 8px 6px;
+  }
+  .focus .pills input {
+    width: 66px !important;
+  }
+  .focus .pills {
+    gap: 0;
+  }
+  .navtools .focus-pill {
+    padding: 0 6px;
+  }
+  .navtools:has(.focus-pill) .btn.outline:not(.focus-pill) {
+    font-size: 0;
+    gap: 0;
+    width: 36px;
+  }
+  .navtools:has(.focus-pill) .btn.outline:not(.focus-pill) svg {
+    display: inline;
   }
 }

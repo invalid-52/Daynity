@@ -1,0 +1,9 @@
+dist
+.qa
+.vercel
+artifacts
+Daynity*Preview.html
+package-lock.json
+public/fonts
+public/scenes
+public/third-party.txt

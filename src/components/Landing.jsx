@@ -161,16 +161,13 @@ export function Landing({
             <div className="sandbox-controls">
               <div className="row">
                 <strong>Try a quick tap</strong>
-                <button
-                  type="button"
-                  className="link"
-                  onClick={resetSandbox}
-                >
+                <button type="button" className="link" onClick={resetSandbox}>
                   <RotateCcw size={14} /> Reset demo
                 </button>
               </div>
               <p className="muted" style={{ fontSize: 14, textAlign: 'left' }}>
-                This miniature preview stays on this page and never touches your personal records.
+                This miniature preview stays on this page and never touches your
+                personal records.
               </p>
               <div className="habitlist">
                 {sandboxHabits.map((h) => (
@@ -244,7 +241,9 @@ export function Landing({
                   cx="185"
                   cy="86"
                   r={sandboxWater >= 4 ? 7 : 3}
-                  fill={sandboxWater >= 4 ? '#94cdec' : 'rgba(255,255,255,0.55)'}
+                  fill={
+                    sandboxWater >= 4 ? '#94cdec' : 'rgba(255,255,255,0.55)'
+                  }
                 />
               </svg>
               <div className="sandbox-caption">
@@ -298,9 +297,9 @@ export function Landing({
             <div>
               <h3>Private by design</h3>
               <p className="muted">
-                No account, no cloud sync, no analytics or tracking scripts. Your
-                entries stay on your device, and you can export or restore a JSON
-                backup anytime.
+                No account, no cloud sync, no analytics or tracking scripts.
+                Your entries stay on your device, and you can export or restore
+                a JSON backup anytime.
               </p>
             </div>
           </div>

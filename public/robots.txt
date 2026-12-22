@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://daynity.vercel.app/sitemap.xml

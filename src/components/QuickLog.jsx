@@ -2,7 +2,7 @@ import { useState, useMemo } from 'react'
 import { Search, Plus, ArrowUpRight, Check } from 'lucide-react'
 import { Dialog } from './Common'
 import { parseEntries } from '../quick'
-import { dateKey, WIDGETS } from '../model'
+import { WIDGETS } from '../model'
 
 export function QuickLog({
   db,
@@ -11,6 +11,7 @@ export function QuickLog({
   onPrepareFocus,
   onOpenCustomize,
   onJumpDate,
+  link,
   close,
 }) {
   const [mode, setMode] = useState('log') // 'log' | 'search'
@@ -20,7 +21,10 @@ export function QuickLog({
   const [selectedIds, setSelectedIds] = useState(null)
   const [ambiguousChoices, setAmbiguousChoices] = useState({})
 
-  const parsed = useMemo(() => parseEntries(raw, db, now), [raw, db, now])
+  const parsed = useMemo(
+    () => parseEntries(raw, db, now, selectedIds),
+    [raw, db, now, selectedIds],
+  )
   const validItems = parsed.filter((x) => x.valid)
 
   const isSelected = (idx) =>
@@ -64,22 +68,38 @@ export function QuickLog({
   const searchResults = useMemo(() => {
     const q = query.trim().toLowerCase()
     const actions = [
-      { type: 'Action', label: 'Open Today', run: () => (location.hash = '#today') },
-      { type: 'Action', label: 'Open Insights', run: () => (location.hash = '#insights') },
-      { type: 'Action', label: 'Open Focus timer', run: () => (location.hash = '#focus') },
-      { type: 'Action', label: 'Customize dashboard & mood', run: () => onOpenCustomize() },
+      {
+        type: 'Action',
+        label: 'Open Today',
+        run: () => (location.hash = link('today')),
+      },
+      {
+        type: 'Action',
+        label: 'Open Insights',
+        run: () => (location.hash = link('insights')),
+      },
+      {
+        type: 'Action',
+        label: 'Open Focus timer',
+        run: () => (location.hash = link('focus')),
+      },
+      {
+        type: 'Action',
+        label: 'Customize dashboard & mood',
+        run: () => onOpenCustomize(),
+      },
     ]
     const widgets = WIDGETS.map((w) => ({
       type: 'Widget',
       label: w,
-      run: () => (location.hash = '#today'),
+      run: () => (location.hash = link('today')),
     }))
     const tasks = (db.tasks || [])
       .filter((t) => !t.archived)
       .map((t) => ({
         type: 'Task',
         label: t.title + (t.due ? ' · ' + t.due : ''),
-        run: () => (location.hash = '#today'),
+        run: () => (location.hash = link('today')),
       }))
     const dates = Object.keys(db.days || {})
       .sort()
@@ -102,8 +122,10 @@ export function QuickLog({
 
     const all = [...actions, ...widgets, ...tasks, ...dates, ...journalHits]
     if (!q) return all.slice(0, 10)
-    return all.filter((item) => item.label.toLowerCase().includes(q)).slice(0, 14)
-  }, [query, db, searchJournal, onOpenCustomize, onJumpDate])
+    return all
+      .filter((item) => item.label.toLowerCase().includes(q))
+      .slice(0, 14)
+  }, [query, db, searchJournal, onOpenCustomize, onJumpDate, link])
 
   return (
     <Dialog title="Quick log & Command palette" close={close}>
@@ -127,16 +149,20 @@ export function QuickLog({
       {mode === 'log' ? (
         <>
           <p>
-            Type one or more lines, or join commands with <code>+</code>. Preview changes before saving.
+            Type one or more lines, or join commands with <code>+</code>.
+            Preview changes before saving.
           </p>
           <form onSubmit={handleSubmit}>
             <label>
               Entries
               <textarea
                 rows={3}
-                placeholder={'water 1 + note Finished chapter 3\nsteps +500\nspent ₹150 on lunch #food yesterday'}
+                placeholder={
+                  'water 1 + note Finished chapter 3\nsteps +500\nspent ₹150 on lunch #food yesterday'
+                }
                 value={raw}
                 onChange={(e) => {
+                  setAmbiguousChoices({})
                   setRaw(e.target.value)
                   setSelectedIds(null)
                 }}
@@ -154,7 +180,15 @@ export function QuickLog({
                 'focus 25m on reading',
                 'water 1 + note Finished chapter 3',
               ].map((text) => (
-                <button type="button" onClick={() => setRaw(text)} key={text}>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSelectedIds(null)
+                    setAmbiguousChoices({})
+                    setRaw(text)
+                  }}
+                  key={text}
+                >
                   {text}
                 </button>
               ))}
@@ -204,7 +238,8 @@ export function QuickLog({
 
             {!parsed.length && (
               <p role="status" className="muted">
-                Your preview will appear here. Supports water, steps, sleep, spent, note, task, focus and done.
+                Your preview will appear here. Supports water, steps, sleep,
+                spent, note, task, focus and done.
               </p>
             )}
 
@@ -217,7 +252,8 @@ export function QuickLog({
               }
               className="btn solid"
             >
-              <Check size={16} /> Save {validItems.length > 1 ? 'selected entries' : 'entry'}
+              <Check size={16} /> Save{' '}
+              {validItems.length > 1 ? 'selected entries' : 'entry'}
             </button>
           </form>
         </>

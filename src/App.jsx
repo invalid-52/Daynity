@@ -29,6 +29,7 @@ import {
   upgradeV1toV2,
 } from './model'
 import {
+  FOCUS_STORAGE,
   createFocusState,
   evaluateFocusTick,
   loadFocusState,
@@ -88,6 +89,7 @@ export default function App() {
   const [sampleFocus, setSampleFocus] = useState(() => createFocusState(25, ''))
 
   const lastWrite = useRef(init.db)
+  const lastFocus = useRef(mineFocus)
   const { demo, page, initial, anchor } = route
   const db = demo ? sample : mine
   const save = demo ? setSample : setMine
@@ -125,11 +127,17 @@ export default function App() {
     const go = () => {
       edit(false)
       openQuick(false)
+      setUndoSnapshot(null)
+      setManualSceneOverride(false)
       routeTo(getRoute())
       tick(new Date())
     }
     const sync = () => tick(new Date())
     const onStorage = (e) => {
+      if (e.key === FOCUS_STORAGE && e.newValue) {
+        lastFocus.current = loadFocusState()
+        setMineFocus(lastFocus.current)
+      }
       if (e.key === STORAGE && e.newValue) {
         try {
           const parsed = JSON.parse(e.newValue)
@@ -172,7 +180,9 @@ export default function App() {
       if (markSessionCompletedOnce(justCompleted.sessionId, demo)) {
         save((prev) =>
           updateDay(prev, justCompleted.dateKey, {
-            focus: (dayFor(prev, justCompleted.dateKey).focus || 0) + justCompleted.minutes,
+            focus:
+              (dayFor(prev, justCompleted.dateKey).focus || 0) +
+              justCompleted.minutes,
           }),
         )
       }
@@ -181,6 +191,20 @@ export default function App() {
 
   // Persist personal focus state
   useEffect(() => {
+    const prev = lastFocus.current
+    lastFocus.current = mineFocus
+    // Timestamps reconstruct running timers without a storage write every second.
+    if (
+      prev === mineFocus ||
+      (mineFocus.status === 'running' &&
+        prev.status === 'running' &&
+        prev.targetAt === mineFocus.targetAt &&
+        prev.startedAt === mineFocus.startedAt &&
+        prev.task === mineFocus.task &&
+        prev.parked === mineFocus.parked &&
+        prev.cycles === mineFocus.cycles)
+    )
+      return
     saveFocusState(mineFocus, false)
   }, [mineFocus])
 
@@ -189,7 +213,7 @@ export default function App() {
     document.title =
       'Daynity — ' +
       (page === 'home'
-        ? 'Life, one day at a time'
+        ? 'Life, One Day at a Time'
         : page[0].toUpperCase() + page.slice(1))
     if (page === 'home' && ['inside', 'scenes', 'faq'].includes(anchor))
       document
@@ -229,30 +253,28 @@ export default function App() {
   }
 
   function applyQuickEntries(entries) {
-    setUndoSnapshot(db)
-    save((prev) => {
-      let next = prev
-      for (const item of entries) {
-        if (item.kind === 'day' && item.patch) {
-          next = updateDay(next, item.dateKey, item.patch)
-        } else if (item.kind === 'expense' && item.expense) {
-          const d = dayFor(next, item.dateKey)
-          next = updateDay(next, item.dateKey, {
-            expenses: [...(d.expenses || []), item.expense],
-          })
-        } else if (item.kind === 'habit' && item.habitId) {
-          const d = dayFor(next, item.dateKey)
-          next = updateDay(next, item.dateKey, {
-            habits: d.habits.map((h) =>
-              h.id === item.habitId ? { ...h, done: true, skipped: false } : h,
-            ),
-          })
-        } else if (item.kind === 'task' && item.task) {
-          next = { ...next, tasks: [...(next.tasks || []), item.task] }
-        }
+    let next = db
+    for (const item of entries) {
+      if (item.kind === 'day' && item.patch) {
+        next = updateDay(next, item.dateKey, item.patch)
+      } else if (item.kind === 'expense' && item.expense) {
+        const d = dayFor(next, item.dateKey)
+        next = updateDay(next, item.dateKey, {
+          expenses: [...(d.expenses || []), item.expense],
+        })
+      } else if (item.kind === 'habit' && item.habitId) {
+        const d = dayFor(next, item.dateKey)
+        next = updateDay(next, item.dateKey, {
+          habits: d.habits.map((h) =>
+            h.id === item.habitId ? { ...h, done: true, skipped: false } : h,
+          ),
+        })
+      } else if (item.kind === 'task' && item.task) {
+        next = { ...next, tasks: [...(next.tasks || []), item.task] }
       }
-      return next
-    })
+    }
+    setUndoSnapshot({ before: db, after: next })
+    save(next)
   }
 
   function prepareFocus(minutes, task = '') {
@@ -326,7 +348,7 @@ export default function App() {
           </a>
         </div>
       )}
-      {undoSnapshot && (
+      {undoSnapshot?.after === db && (
         <div className="notice" role="status">
           Quick log saved.
           <button
@@ -334,7 +356,7 @@ export default function App() {
             className="link"
             style={{ color: 'inherit', textDecoration: 'underline' }}
             onClick={() => {
-              save(undoSnapshot)
+              save(undoSnapshot.before)
               setUndoSnapshot(null)
             }}
           >
@@ -431,6 +453,8 @@ export default function App() {
 
       {page === 'today' && (
         <Today
+          key={String(demo)}
+          scene={scene}
           db={db}
           now={now}
           link={link}
@@ -445,6 +469,8 @@ export default function App() {
 
       {page === 'insights' && (
         <Insights
+          link={link}
+          scene={scene}
           key={String(demo) + initial + key}
           db={db}
           now={now}
@@ -455,31 +481,32 @@ export default function App() {
 
       {page === 'focus' && (
         <Focus
+          key={String(demo)}
+          demo={demo}
           scene={scene}
           select={select}
           link={link}
           minutes={dayFor(db, key).focus}
           focusState={focusState}
           onStartPause={toggleFocusRun}
-          onReset={() =>
-            setFocusState((s) => resetFocus(s, s.length, s.phase))
-          }
+          onReset={() => setFocusState((s) => resetFocus(s, s.length, s.phase))}
           onChangeMode={(mode) =>
             setFocusState((s) => ({
               ...resetFocus(s, s.length, 'work'),
               mode,
             }))
           }
-          onSetLength={(n) =>
-            setFocusState((s) => resetFocus(s, n, s.phase))
-          }
+          onSetLength={(n) => setFocusState((s) => resetFocus(s, n, s.phase))}
           onSetTask={(task) => setFocusState((s) => ({ ...s, task }))}
           onToggleCycles={() =>
             setFocusState((s) => ({ ...s, cycles: !s.cycles }))
           }
           onSwitchPhase={(phase) =>
             setFocusState((s) =>
-              resetFocus(s, phase === 'break' ? s.breakLength : 25, phase),
+              startFocus(
+                resetFocus(s, phase === 'break' ? s.breakLength : 25, phase),
+                Date.now(),
+              ),
             )
           }
           onAddParked={(text) =>
@@ -522,7 +549,14 @@ export default function App() {
           }}
           onParkedToJournal={(p) => {
             const d = dayFor(db, key)
-            patch({ note: [d.note, p.text].filter(Boolean).join('\n') })
+            const note = [d.note, p.text].filter(Boolean).join('\n')
+            if (note.length > 2400) {
+              alert(
+                'The journal has a 2,400 character limit. Your thought is still parked.',
+              )
+              return
+            }
+            patch({ note })
             setFocusState((s) => ({
               ...s,
               parked: s.parked.filter((x) => x.id !== p.id),
@@ -552,6 +586,7 @@ export default function App() {
 
       {quick && (
         <QuickLog
+          link={link}
           db={db}
           now={now}
           onApplyEntries={applyQuickEntries}
@@ -569,7 +604,10 @@ export default function App() {
           db={db}
           demo={demo}
           save={save}
-          close={() => edit(false)}
+          close={() => {
+            setManualSceneOverride(false)
+            edit(false)
+          }}
           onStartTour={() => {
             location.hash = '#demo/today'
             setTourStep(0)

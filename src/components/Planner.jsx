@@ -67,7 +67,7 @@ export function TasksTimelineWidget({
   const openTasks = (db.tasks || []).filter((t) => !t.done && !t.archived)
   const doneTasks = (db.tasks || []).filter((t) => t.done && !t.archived)
 
-  const timeline = (db.days[planDate]?.timeline || [])
+  const timeline = db.days[planDate]?.timeline || []
   const dayStartM = toMins(db.profile.dayStart || '07:00')
   const dayEndM = toMins(db.profile.dayEnd || '22:00')
   const availableMinutes = Math.max(0, dayEndM - dayStartM)
@@ -83,12 +83,14 @@ export function TasksTimelineWidget({
       }))
       .sort((a, b) => a.s - b.s)
 
+    let latestEnd = null
     for (let i = 0; i < sorted.length; i++) {
       alloc += Math.max(0, sorted[i].e - sorted[i].s)
-      if (i > 0 && sorted[i].s < sorted[i - 1].e) {
+      if (latestEnd && sorted[i].s < latestEnd.e) {
         ov.add(sorted[i].id)
-        ov.add(sorted[i - 1].id)
+        ov.add(latestEnd.id)
       }
+      if (!latestEnd || sorted[i].e > latestEnd.e) latestEnd = sorted[i]
     }
     return { allocatedMinutes: alloc, overlaps: ov }
   }, [timeline])
@@ -290,8 +292,7 @@ export function TasksTimelineWidget({
                   <b>
                     {item.start}–{item.end}
                   </b>{' '}
-                  {item.title}{' '}
-                  <small className="tag">{item.kind}</small>
+                  {item.title} <small className="tag">{item.kind}</small>
                   {overlaps.has(item.id) && (
                     <small style={{ color: '#c0392b' }}> · Overlap</small>
                   )}
@@ -358,12 +359,23 @@ export function TasksTimelineWidget({
           >
             <label>
               Task title
-              <input name="title" required autoFocus placeholder="Revise arrays" />
+              <input
+                name="title"
+                required
+                autoFocus
+                placeholder="Revise arrays"
+              />
             </label>
             <div className="fieldpair">
               <label>
                 Estimate (min)
-                <input name="estimate" type="number" min="1" max="480" defaultValue="25" />
+                <input
+                  name="estimate"
+                  type="number"
+                  min="1"
+                  max="480"
+                  defaultValue="25"
+                />
               </label>
               <label>
                 Priority
@@ -415,7 +427,10 @@ export function TasksTimelineWidget({
               const f = new FormData(e.target)
               const start = f.get('start')
               const end = f.get('end')
-              if (toMins(end) <= toMins(start)) return
+              if (toMins(end) <= toMins(start)) {
+                alert('Choose an end time after the start.')
+                return
+              }
               onUpdateDayKey(planDate, {
                 timeline: [
                   ...timeline,
@@ -434,7 +449,12 @@ export function TasksTimelineWidget({
           >
             <label>
               Title
-              <input name="title" required autoFocus placeholder="Lecture / Deep work" />
+              <input
+                name="title"
+                required
+                autoFocus
+                placeholder="Lecture / Deep work"
+              />
             </label>
             <div className="fieldpair">
               <label>
@@ -591,7 +611,12 @@ export function RoutinesWidget({
           >
             <label>
               Routine name
-              <input name="name" required autoFocus placeholder="Evening wind-down" />
+              <input
+                name="name"
+                required
+                autoFocus
+                placeholder="Evening wind-down"
+              />
             </label>
             <label>
               Ordered steps (one per line)
@@ -599,7 +624,9 @@ export function RoutinesWidget({
                 name="steps"
                 rows={4}
                 required
-                placeholder={'Clear desk\nSet out tomorrow’s notebook\nRead 5 pages'}
+                placeholder={
+                  'Clear desk\nSet out tomorrow’s notebook\nRead 5 pages'
+                }
               />
             </label>
             <button className="btn solid">Save routine</button>

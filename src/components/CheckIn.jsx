@@ -5,7 +5,6 @@ import {
   Clock,
   Feather,
   Play,
-  ArrowRight,
   Scissors,
   Check,
   Smile,
@@ -161,7 +160,8 @@ export function TwentyMinuteFit({ db, now, onStartFocus, onUpdateTasks }) {
                 setStepTitle(`First ${minutes}m of: ${largerTasks[0].title}`)
               }}
             >
-              <Scissors size={14} /> Break down "{largerTasks[0].title}" into a smaller step
+              <Scissors size={14} /> Break down "{largerTasks[0].title}" into a
+              smaller step
             </button>
           )}
         </div>
@@ -203,8 +203,8 @@ export function TwentyMinuteFit({ db, now, onStartFocus, onUpdateTasks }) {
       {breakingDown && (
         <Dialog title="Create smaller step" close={() => setBreakingDown(null)}>
           <p className="muted">
-            Original task: {breakingDown.title} ({breakingDown.estimate}m).
-            Add a smaller step that fits your {minutes}-minute window.
+            Original task: {breakingDown.title} ({breakingDown.estimate}m). Add
+            a smaller step that fits your {minutes}-minute window.
           </p>
           <form
             onSubmit={(e) => {
@@ -317,7 +317,7 @@ export function CheckInWidget({
   )
 }
 
-export function MorningCheckInDialog({ db, day, patch, onUpdateTasks, close }) {
+export function MorningCheckInDialog({ db, day, patch, close }) {
   const [intention, setIntention] = useState(day.intention || '')
   const [energy, setEnergy] = useState(day.morningEnergy || 'medium')
   const [priorities, setPriorities] = useState(day.priorities || [])
@@ -395,7 +395,14 @@ export function MorningCheckInDialog({ db, day, patch, onUpdateTasks, close }) {
   )
 }
 
-export function EveningReviewDialog({ db, day, now, patch, onUpdateTasks, close }) {
+export function EveningReviewDialog({
+  db,
+  day,
+  now,
+  patch,
+  onUpdateTasks,
+  close,
+}) {
   const [reflection, setReflection] = useState(day.eveningReflection || '')
   const [noteToTomorrow, setNoteToTomorrow] = useState(day.noteToTomorrow || '')
   const [actions, setActions] = useState({})
@@ -435,7 +442,10 @@ export function EveningReviewDialog({ db, day, now, patch, onUpdateTasks, close 
     <Dialog title="Evening review" close={close}>
       <div className="review-summary-box">
         <span>
-          <strong>{habitsDone}/{day.habits.length}</strong> habits
+          <strong>
+            {habitsDone}/{day.habits.length}
+          </strong>{' '}
+          habits
         </span>
         <span>
           <strong>{day.water}</strong> water
@@ -459,7 +469,8 @@ export function EveningReviewDialog({ db, day, now, patch, onUpdateTasks, close 
           />
         </label>
         <label>
-          Note to tomorrow (appears beneath tomorrow’s greeting until acknowledged)
+          Note to tomorrow (appears beneath tomorrow’s greeting until
+          acknowledged)
           <input
             value={noteToTomorrow}
             onChange={(e) => setNoteToTomorrow(e.target.value)}
@@ -469,7 +480,9 @@ export function EveningReviewDialog({ db, day, now, patch, onUpdateTasks, close 
         </label>
         {unfinished.length > 0 && (
           <div>
-            <small className="muted">Unfinished tasks — preview tomorrow:</small>
+            <small className="muted">
+              Unfinished tasks — preview tomorrow:
+            </small>
             <div className="habitlist" style={{ marginTop: 6 }}>
               {unfinished.slice(0, 6).map((t) => (
                 <div className="row line" key={t.id}>

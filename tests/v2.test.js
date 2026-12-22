@@ -5,7 +5,6 @@ import {
   WIDGETS,
   csvCell,
   dateKey,
-  dayFor,
   fresh,
   mergeBackups,
   shift,
@@ -86,7 +85,9 @@ test('CSV cell escaping prevents spreadsheet formula injection', () => {
 test('Backup merge combines days by ID without duplicating expenses or habits', () => {
   const a = updateDay(fresh(), todayKey, {
     water: 2,
-    expenses: [{ id: 'e1', desc: 'Tea', cents: 2000, currency: 'INR', cat: 'food' }],
+    expenses: [
+      { id: 'e1', desc: 'Tea', cents: 2000, currency: 'INR', cat: 'food' },
+    ],
   })
   const b = updateDay(fresh(), todayKey, {
     water: 4,
@@ -117,7 +118,10 @@ test('Mood prompt rules are deterministic, handle negations and preserve unknown
   const alpineProf = applyMoodProposals(base, alpine.proposals)
   assert.equal(alpineProf.scene, 'alpine')
 
-  const keepCoast = parseMoodPrompt('Keep the coast, turn off motion, hide spending', base)
+  const keepCoast = parseMoodPrompt(
+    'Keep the coast, turn off motion, hide spending',
+    base,
+  )
   const kcProf = applyMoodProposals(base, keepCoast.proposals)
   assert.equal(kcProf.scene, 'coast')
   assert.equal(kcProf.quiet, true)
@@ -130,7 +134,12 @@ test('Mood prompt rules are deterministic, handle negations and preserve unknown
 
 test('Scheduled scene respects morning, afternoon and night boundaries', () => {
   const p = {
-    scheduleScenes: { enabled: true, morning: '06:00', afternoon: '12:00', night: '20:00' },
+    scheduleScenes: {
+      enabled: true,
+      morning: '06:00',
+      afternoon: '12:00',
+      night: '20:00',
+    },
   }
   assert.equal(scheduledSceneForNow(p, new Date(2026, 11, 22, 8, 0)), 'meadow')
   assert.equal(scheduledSceneForNow(p, new Date(2026, 11, 22, 15, 0)), 'coast')

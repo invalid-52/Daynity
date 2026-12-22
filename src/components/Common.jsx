@@ -95,30 +95,37 @@ export function Landscape({ scene, paused = false }) {
   const [loaded, setLoaded] = useState(false)
 
   useEffect(() => {
-    if (scene === displayed) return
+    if (scene === displayed) {
+      setIncoming(null)
+      return
+    }
     let cancelled = false
+    let timer
     const img = new Image()
     img.src = SCENES.find((s) => s.id === scene)?.src || ''
     img.onload = () => {
       if (cancelled) return
       setIncoming(scene)
-      const t = setTimeout(() => {
+      timer = setTimeout(() => {
         if (!cancelled) {
           setDisplayed(scene)
           setIncoming(null)
         }
       }, 550)
-      return () => clearTimeout(t)
     }
     return () => {
       cancelled = true
+      clearTimeout(timer)
     }
   }, [scene, displayed])
 
   const activeScene = incoming || displayed
 
   return (
-    <div className={'landscape' + (paused ? ' paused-motion' : '')} aria-hidden="true">
+    <div
+      className={'landscape' + (paused ? ' paused-motion' : '')}
+      aria-hidden="true"
+    >
       <img
         className={'view' + (loaded ? ' decoded' : '')}
         alt=""
@@ -189,7 +196,9 @@ export function MotionToggle({ paused, onToggle }) {
     <button
       type="button"
       className="glass motion-toggle"
-      aria-label={paused ? 'Resume decorative motion' : 'Pause decorative motion'}
+      aria-label={
+        paused ? 'Resume decorative motion' : 'Pause decorative motion'
+      }
       aria-pressed={paused}
       onClick={onToggle}
     >
@@ -261,7 +270,10 @@ export function Sound({ showVolume = false, onStateChange }) {
     audio.current = ctx
     const output = ctx.createGain()
     output.gain.value = 0
-    output.gain.linearRampToValueAtTime((vol / 100) * 0.09, ctx.currentTime + 1.8)
+    output.gain.linearRampToValueAtTime(
+      (vol / 100) * 0.09,
+      ctx.currentTime + 1.8,
+    )
     output.connect(ctx.destination)
     gainRef.current = output
     ;[146.83, 220, 293.66, 369.99, 554.37].forEach((f, i) => {

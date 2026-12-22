@@ -28,7 +28,18 @@ export function loadFocusState() {
     const raw = localStorage.getItem(FOCUS_STORAGE)
     if (!raw) return createFocusState()
     const s = JSON.parse(raw)
-    if (!s || typeof s !== 'object' || !s.sessionId) return createFocusState()
+    if (
+      !s ||
+      typeof s.sessionId !== 'string' ||
+      !Number.isInteger(s.length) ||
+      s.length < 1 ||
+      s.length > 180 ||
+      !Number.isFinite(s.targetAt) ||
+      !Number.isFinite(s.startedAt) ||
+      !Array.isArray(s.parked) ||
+      s.parked.some((p) => !p || typeof p.text !== 'string')
+    )
+      return createFocusState()
     return { ...createFocusState(), ...s }
   } catch {
     return createFocusState()

@@ -19,6 +19,7 @@ import {
 import { Dialog, IconButton } from './Common'
 import {
   dateKey,
+  validDate,
   lastDays,
   rangeDays,
   measure,
@@ -144,11 +145,15 @@ export function Trend({ db, now, link, large = false, choose, selected }) {
       </div>
 
       {large && span === 'custom' && (
-        <div className="row" style={{ justifyContent: 'flex-start', flexWrap: 'wrap' }}>
+        <div
+          className="row"
+          style={{ justifyContent: 'flex-start', flexWrap: 'wrap' }}
+        >
           <input
             type="date"
             aria-label="Range start"
             value={customStart}
+            max={customEnd}
             onChange={(e) => e.target.value && setCustomStart(e.target.value)}
           />
           <span>to</span>
@@ -156,11 +161,21 @@ export function Trend({ db, now, link, large = false, choose, selected }) {
             type="date"
             aria-label="Range end"
             value={customEnd}
+            min={customStart}
             onChange={(e) => e.target.value && setCustomEnd(e.target.value)}
           />
         </div>
       )}
 
+      {span === 'custom' &&
+        (customStart > customEnd ||
+          dateKey(shift(new Date(customStart + 'T12:00:00'), 399)) <
+            customEnd) && (
+          <small role="alert">
+            Choose an ordered range of up to 400 days. Longer ranges show the
+            first 400 days.
+          </small>
+        )}
       <div className="row metric">
         <div>
           <small>{summary}</small>
@@ -192,7 +207,7 @@ export function Trend({ db, now, link, large = false, choose, selected }) {
               {points
                 .slice()
                 .reverse()
-                .slice(0, 45)
+
                 .map((p) => (
                   <tr
                     key={p.key}
@@ -216,10 +231,16 @@ export function Trend({ db, now, link, large = false, choose, selected }) {
       ) : (
         <div
           className={'chart n' + (points.length <= 7 ? 7 : 30)}
+          ref={(el) => {
+            if (el && el.dataset.range !== String(points.length)) {
+              el.dataset.range = String(points.length)
+              el.scrollLeft = el.scrollWidth
+            }
+          }}
           onMouseLeave={() => setHover(null)}
           onBlur={() => setHover(null)}
         >
-          {points.slice(-31).map(({ key, v, date }, i, arr) => {
+          {points.map(({ key, v, date }, i, arr) => {
             const label = short(date) + ' · ' + displayVal(v)
             const bar = (
               <>
@@ -271,8 +292,8 @@ export function Trend({ db, now, link, large = false, choose, selected }) {
 
       {large && (
         <small className="muted">
-          {data.length} of {points.length} days recorded · Select a bar or use date
-          controls below.
+          {data.length} of {points.length} days recorded · Select a bar or use
+          date controls above.
           {metric === 'spending' ? ' ' + currency + ' only.' : ''}
         </small>
       )}
@@ -280,10 +301,10 @@ export function Trend({ db, now, link, large = false, choose, selected }) {
   )
 }
 
-export function Insights({ db, now, initial, onUpdateDb }) {
+export function Insights({ db, now, initial, onUpdateDb, link, scene }) {
   const todayKey = dateKey(now)
   const [selected, choose] = useState(() =>
-    initial && /^\d{4}-\d\d-\d\d$/.test(initial) ? initial : todayKey,
+    validDate(initial) ? initial : todayKey,
   )
   const [reviewMode, setReviewMode] = useState('rolling')
   const [pinText, setPinText] = useState(db.pinnedChange?.text || '')
@@ -351,7 +372,8 @@ export function Insights({ db, now, initial, onUpdateDb }) {
       <WeekInBloom
         db={db}
         now={now}
-        link={(p) => '#' + p}
+        link={link}
+        scene={scene}
         onToggleDecor={() =>
           onUpdateDb?.((prev) => ({
             ...prev,
@@ -424,21 +446,25 @@ export function Insights({ db, now, initial, onUpdateDb }) {
             <small>Focus minutes</small>
             <b>{review.current.focusMinutes}m</b>
             {review.canCompare && (
-              <small className="muted">prior: {review.prior.focusMinutes}m</small>
+              <small className="muted">
+                prior: {review.prior.focusMinutes}m
+              </small>
             )}
           </div>
           <div>
             <small>Spending ({currency})</small>
             <b>
-              {masked ? '••••' : money(review.current.primarySpending, currency)}
+              {masked
+                ? '••••'
+                : money(review.current.primarySpending, currency)}
             </b>
           </div>
         </div>
 
         {!review.canCompare && (
           <small className="muted">
-            Comparison with the prior period will appear once both periods have at
-            least 2 logged days.
+            Comparison with the prior period will appear once both periods have
+            at least 2 logged days.
           </small>
         )}
 
@@ -603,7 +629,11 @@ export function Insights({ db, now, initial, onUpdateDb }) {
                 ))}
               </select>
             </div>
-            <div className="heatmap-grid" role="grid" aria-label="35-day heatmap">
+            <div
+              className="heatmap-grid"
+              role="group"
+              aria-label="35-day heatmap"
+            >
               {heatmapDays.map((item) => {
                 const v = measure(item.day, heatMetric, currency)
                 const lvl =
@@ -619,8 +649,8 @@ export function Insights({ db, now, initial, onUpdateDb }) {
                     key={item.key}
                     type="button"
                     className={`heat-cell ${lvl} ${item.key === selected ? 'sel' : ''}`}
-                    title={`${item.key}: ${valueText(v, heatMetric, currency)}`}
-                    aria-label={`${item.key}: ${valueText(v, heatMetric, currency)}`}
+                    title={`${item.key}: ${masked && heatMetric === 'spending' ? '••••' : valueText(v, heatMetric, currency)}`}
+                    aria-label={`${item.key}: ${masked && heatMetric === 'spending' ? '••••' : valueText(v, heatMetric, currency)}`}
                     onClick={() => choose(item.key)}
                   />
                 )
@@ -647,7 +677,9 @@ export function Insights({ db, now, initial, onUpdateDb }) {
               <Flame />
               Habit streaks
             </h3>
-            <p className="muted">Consecutive days through today or yesterday.</p>
+            <p className="muted">
+              Consecutive days through today or yesterday.
+            </p>
             {!today.habits.length && (
               <small>Add a habit on Today to begin.</small>
             )}
@@ -711,7 +743,10 @@ export function Insights({ db, now, initial, onUpdateDb }) {
       </div>
 
       {editDayOpen && onUpdateDb && (
-        <Dialog title={`Edit record · ${selected}`} close={() => setEditDayOpen(false)}>
+        <Dialog
+          title={`Edit record · ${selected}`}
+          close={() => setEditDayOpen(false)}
+        >
           <p className="muted">
             Correcting a past record updates your saved snapshot for {selected}.
           </p>
@@ -733,8 +768,12 @@ export function Insights({ db, now, initial, onUpdateDb }) {
                   [selected]: {
                     ...prevDay,
                     water: nextWater,
+                    waterLogs:
+                      nextWater === prevDay.water ? prevDay.waterLogs : [],
                     steps: nextSteps,
                     sleep: nextSleep,
+                    sleepRange:
+                      nextSleep === prevDay.sleep ? prevDay.sleepRange : null,
                     note: f.get('note'),
                   },
                 },
@@ -745,20 +784,44 @@ export function Insights({ db, now, initial, onUpdateDb }) {
             <div className="fieldpair goals">
               <label>
                 Water
-                <input name="water" type="number" min="0" max="1000" defaultValue={d?.water ?? 0} />
+                <input
+                  name="water"
+                  type="number"
+                  min="0"
+                  max="1000"
+                  defaultValue={d?.water ?? 0}
+                />
               </label>
               <label>
                 Sleep (h)
-                <input name="sleep" type="number" min="0" max="24" step="0.5" defaultValue={d?.sleep ?? ''} />
+                <input
+                  name="sleep"
+                  type="number"
+                  min="0"
+                  max="24"
+                  step="0.5"
+                  defaultValue={d?.sleep ?? ''}
+                />
               </label>
               <label>
                 Steps
-                <input name="steps" type="number" min="0" max="10000000" defaultValue={d?.steps ?? ''} />
+                <input
+                  name="steps"
+                  type="number"
+                  min="0"
+                  max="10000000"
+                  defaultValue={d?.steps ?? ''}
+                />
               </label>
             </div>
             <label>
               Journal note
-              <textarea name="note" rows={3} defaultValue={d?.note || ''} />
+              <textarea
+                maxLength={2400}
+                name="note"
+                rows={3}
+                defaultValue={d?.note || ''}
+              />
             </label>
             <button className="btn solid">Save correction</button>
           </form>
@@ -792,7 +855,11 @@ export function Insights({ db, now, initial, onUpdateDb }) {
           >
             <label>
               Question / hypothesis
-              <input name="title" required placeholder="Does evening planning raise focus minutes?" />
+              <input
+                name="title"
+                required
+                placeholder="Does evening planning raise focus minutes?"
+              />
             </label>
             <label>
               Outcome metric
@@ -807,26 +874,52 @@ export function Insights({ db, now, initial, onUpdateDb }) {
             <div className="fieldpair">
               <label>
                 Baseline start
-                <input name="bStart" type="date" required defaultValue={dateKey(shift(now, -14))} />
+                <input
+                  name="bStart"
+                  type="date"
+                  required
+                  defaultValue={dateKey(shift(now, -14))}
+                />
               </label>
               <label>
                 Baseline end
-                <input name="bEnd" type="date" required defaultValue={dateKey(shift(now, -8))} />
+                <input
+                  name="bEnd"
+                  type="date"
+                  required
+                  defaultValue={dateKey(shift(now, -8))}
+                />
               </label>
             </div>
             <div className="fieldpair">
               <label>
                 Trial start
-                <input name="tStart" type="date" required defaultValue={dateKey(shift(now, -7))} />
+                <input
+                  name="tStart"
+                  type="date"
+                  required
+                  defaultValue={dateKey(shift(now, -7))}
+                />
               </label>
               <label>
                 Trial end
-                <input name="tEnd" type="date" required defaultValue={todayKey} />
+                <input
+                  name="tEnd"
+                  type="date"
+                  required
+                  defaultValue={todayKey}
+                />
               </label>
             </div>
             <label>
               Minimum valid days per group
-              <input name="minDays" type="number" min="2" max="30" defaultValue="3" />
+              <input
+                name="minDays"
+                type="number"
+                min="2"
+                max="30"
+                defaultValue="3"
+              />
             </label>
             <button className="btn solid">Create experiment</button>
           </form>

@@ -39,6 +39,7 @@ export function WeekInBloom({
   now,
   link,
   onToggleDecor,
+  scene = db.profile.scene,
   compact = false,
 }) {
   const [selectedKey, setSelectedKey] = useState(dateKey(now))
@@ -47,7 +48,6 @@ export function WeekInBloom({
   const [includeFocus, setIncludeFocus] = useState(true)
   const [includeSleep, setIncludeSleep] = useState(false)
 
-  const scene = db.profile.scene
   const hideDecor = db.profile.hideBloomDecorations
   const points = weekInBloomPoints(db, now)
   const coords = POSITIONS[scene] || POSITIONS.meadow
@@ -216,14 +216,18 @@ export function WeekInBloom({
         </span>
       </div>
 
-      <div className="bloom-days" role="list" aria-label="Seven-day landscape points">
+      <div
+        className="bloom-days"
+        role="group"
+        aria-label="Seven-day landscape points"
+      >
         {points.map((p) => {
           const isSel = p.key === selectedKey
           return (
             <button
               key={p.key}
               type="button"
-              role="listitem"
+
               aria-pressed={isSel}
               className={'bloom-day-btn ' + (isSel ? 'active' : '')}
               onClick={() => setSelectedKey(p.key)}
@@ -259,10 +263,13 @@ export function WeekInBloom({
       </div>
 
       {postcardOpen && (
-        <Dialog title="Weekly postcard preview" close={() => setPostcardOpen(false)}>
+        <Dialog
+          title="Weekly postcard preview"
+          close={() => setPostcardOpen(false)}
+        >
           <p className="muted">
-            Exports locally as an SVG postcard. Names, birth dates, journal text,
-            task titles and spending are excluded by default.
+            Exports locally as an SVG postcard. Names, birth dates, journal
+            text, task titles and spending are excluded by default.
           </p>
           <div className="postcard-preview">
             <strong>Week in bloom</strong>
@@ -279,10 +286,21 @@ export function WeekInBloom({
               })}{' '}
               · {SCENES.find((s) => s.id === scene)?.name}
             </small>
-            <div className="row" style={{ marginTop: 10, justifyContent: 'flex-start', flexWrap: 'wrap' }}>
-              {includeHabits && <span className="tag">{totalHabitsDone} habits</span>}
+            <div
+              className="row"
+              style={{
+                marginTop: 10,
+                justifyContent: 'flex-start',
+                flexWrap: 'wrap',
+              }}
+            >
+              {includeHabits && (
+                <span className="tag">{totalHabitsDone} habits</span>
+              )}
               {includeFocus && <span className="tag">{totalFocus}m focus</span>}
-              {includeSleep && avgSleep && <span className="tag">{avgSleep}h avg sleep</span>}
+              {includeSleep && avgSleep && (
+                <span className="tag">{avgSleep}h avg sleep</span>
+              )}
             </div>
           </div>
           <label className="check">
@@ -309,7 +327,11 @@ export function WeekInBloom({
             />
             Include average sleep
           </label>
-          <button type="button" className="btn solid" onClick={downloadPostcard}>
+          <button
+            type="button"
+            className="btn solid"
+            onClick={downloadPostcard}
+          >
             <Download size={16} /> Download postcard
           </button>
         </Dialog>

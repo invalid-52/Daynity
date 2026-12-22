@@ -1,6 +1,5 @@
 import { useState, useMemo } from 'react'
 import {
-  Check,
   Plus,
   Minus,
   X,
@@ -77,7 +76,12 @@ function Habits({ day, db, now, patch }) {
       habits: editing.id
         ? day.habits.map((h) =>
             h.id === editing.id
-              ? { ...h, label, paused, weekdays: weekdays.length ? weekdays : undefined }
+              ? {
+                  ...h,
+                  label,
+                  paused,
+                  weekdays: weekdays.length ? weekdays : undefined,
+                }
               : h,
           )
         : [
@@ -111,8 +115,7 @@ function Habits({ day, db, now, patch }) {
       <div className="habitlist">
         {activeHabits.map((h) => {
           const scheduled = isHabitScheduledOn(h, todayKey)
-          const label =
-            lighter && smallerMap[h.id] ? smallerMap[h.id] : h.label
+          const label = lighter && smallerMap[h.id] ? smallerMap[h.id] : h.label
           const sInfo = streakInfo(db, now, h.id)
           return (
             <div className="row line" key={h.id}>
@@ -123,14 +126,22 @@ function Habits({ day, db, now, patch }) {
                 onClick={() =>
                   patch({
                     habits: day.habits.map((x) =>
-                      x.id === h.id ? { ...x, done: !x.done, skipped: false } : x,
+                      x.id === h.id
+                        ? { ...x, done: !x.done, skipped: false }
+                        : x,
                     ),
                   })
                 }
               >
                 <i className={h.done ? 'checked' : ''}>
                   {h.done && (
-                    <svg className="check-draw" viewBox="0 0 16 16" width="15" height="15" aria-hidden="true">
+                    <svg
+                      className="check-draw"
+                      viewBox="0 0 16 16"
+                      width="15"
+                      height="15"
+                      aria-hidden="true"
+                    >
                       <path
                         d="M3 8.5l3.2 3.2L13 4.5"
                         fill="none"
@@ -145,7 +156,10 @@ function Habits({ day, db, now, patch }) {
                 <span>
                   {label}
                   {!scheduled && (
-                    <small className="muted"> · {h.paused ? 'paused' : 'rest day'}</small>
+                    <small className="muted">
+                      {' '}
+                      · {h.paused ? 'paused' : 'rest day'}
+                    </small>
                   )}
                   {h.skipped && <small className="muted"> · skipped</small>}
                 </span>
@@ -161,7 +175,10 @@ function Habits({ day, db, now, patch }) {
                     {sInfo.count}d
                   </button>
                 )}
-                <IconButton label={'Edit ' + h.label} onClick={() => setEditing(h)}>
+                <IconButton
+                  label={'Edit ' + h.label}
+                  onClick={() => setEditing(h)}
+                >
                   <Pencil />
                 </IconButton>
               </div>
@@ -207,18 +224,24 @@ function Habits({ day, db, now, patch }) {
               Pause habit (preserves streak)
             </label>
             <div>
-              <small className="muted">Active days (leave all unchecked for every day)</small>
+              <small className="muted">
+                Active days (leave all unchecked for every day)
+              </small>
               <div className="row" style={{ marginTop: 6, flexWrap: 'wrap' }}>
-                {['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map((d, idx) => (
-                  <label className="check" key={d}>
-                    <input
-                      type="checkbox"
-                      name={'wd_' + idx}
-                      defaultChecked={editing.weekdays?.includes(idx) || false}
-                    />
-                    {d}
-                  </label>
-                ))}
+                {['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map(
+                  (d, idx) => (
+                    <label className="check" key={d}>
+                      <input
+                        type="checkbox"
+                        name={'wd_' + idx}
+                        defaultChecked={
+                          editing.weekdays?.includes(idx) || false
+                        }
+                      />
+                      {d}
+                    </label>
+                  ),
+                )}
               </div>
             </div>
             <div className="row">
@@ -227,7 +250,11 @@ function Habits({ day, db, now, patch }) {
                   type="button"
                   className="danger"
                   onClick={() => {
-                    if (confirm('Remove this habit from today onward? Past records remain in Insights.')) {
+                    if (
+                      confirm(
+                        'Remove this habit from today onward? Past records remain in Insights.',
+                      )
+                    ) {
                       patch({
                         habits: day.habits.filter((h) => h.id !== editing.id),
                       })
@@ -273,9 +300,7 @@ function Water({ day, profile, patch }) {
     patch({ water: clamped, waterLogs: nextLogs })
   }
 
-  const totalMl = logs.length
-    ? logs.reduce((s, l) => s + (l.ml || glassMl), 0)
-    : n * glassMl
+  const totalMl = n * glassMl
 
   return (
     <article className="card water">
@@ -399,7 +424,9 @@ function Sleep({ day, profile, patch }) {
         max="24"
         step="0.5"
         value={current}
-        onChange={(e) => patch({ sleep: Number(e.target.value), sleepRange: null })}
+        onChange={(e) =>
+          patch({ sleep: Number(e.target.value), sleepRange: null })
+        }
       />
       <div className="row ticks">
         <small>0h</small>
@@ -407,7 +434,11 @@ function Sleep({ day, profile, patch }) {
         <small>24h</small>
       </div>
       {day.sleep === null ? (
-        <button type="button" className="link" onClick={() => patch({ sleep: 0 })}>
+        <button
+          type="button"
+          className="link"
+          onClick={() => patch({ sleep: 0 })}
+        >
           Log zero hours
         </button>
       ) : (
@@ -421,7 +452,8 @@ function Sleep({ day, profile, patch }) {
       {bedDialog && (
         <Dialog title="Bedtime & wake time" close={() => setBedDialog(false)}>
           <p className="muted">
-            Calculates overnight sleep duration in half-hour steps without double counting.
+            Calculates overnight sleep duration in half-hour steps without
+            double counting.
           </p>
           <form
             onSubmit={(e) => {
@@ -482,7 +514,11 @@ function Steps({ day, profile, patch }) {
         {n === null ? '—' : n.toLocaleString('en-IN')}{' '}
         <small>/ {goal.toLocaleString('en-IN')}</small>
       </div>
-      <progress value={Math.min(n || 0, goal)} max={goal} />
+      <progress
+        aria-label="Step goal"
+        value={Math.min(n || 0, goal)}
+        max={goal}
+      />
       <div className="row">
         <small>
           {n === null
@@ -519,8 +555,7 @@ function Steps({ day, profile, patch }) {
                 patch({ steps: null })
               } else {
                 const numVal = Number(raw)
-                const next =
-                  mode === 'add' ? (n || 0) + numVal : numVal
+                const next = mode === 'add' ? (n || 0) + numVal : numVal
                 patch({ steps: Math.min(10000000, Math.max(0, next)) })
               }
               set(false)
@@ -532,6 +567,7 @@ function Steps({ day, profile, patch }) {
                 : 'Total steps today (replaces current total)'}
               <input
                 autoFocus
+                key={mode}
                 name="steps"
                 type="number"
                 step="1"
@@ -716,7 +752,7 @@ function Time({ now, day, link, focusState, onToggleFocus }) {
             <span>{key}</span>
             <b>{t[key].toFixed(1)}%</b>
           </div>
-          <progress value={t[key]} max={100} />
+          <progress aria-label={key} value={t[key]} max={100} />
         </div>
       ))}
       <div className="row" style={{ marginTop: 4 }}>
@@ -733,7 +769,11 @@ function Time({ now, day, link, focusState, onToggleFocus }) {
               focusState.status === 'running' ? 'Pause focus' : 'Resume focus'
             }
           >
-            {focusState.status === 'running' ? <Pause size={12} /> : <Play size={12} />}
+            {focusState.status === 'running' ? (
+              <Pause size={12} />
+            ) : (
+              <Play size={12} />
+            )}
             {pad(Math.floor(secs / 60))}:{pad(secs % 60)}
           </button>
         )}
@@ -768,7 +808,10 @@ function Life({ db, profile, now, settings, onUpdateMilestones }) {
               Grid
             </button>
           )}
-          <IconButton label="Milestones & birthday" onClick={() => setMilestonesOpen(true)}>
+          <IconButton
+            label="Milestones & birthday"
+            onClick={() => setMilestonesOpen(true)}
+          >
             <Pencil />
           </IconButton>
         </div>
@@ -782,11 +825,7 @@ function Life({ db, profile, now, settings, onUpdateMilestones }) {
               ['Weeks', masked ? '••••' : stats.weeks.toLocaleString('en-IN')],
               [
                 'Birthday',
-                masked
-                  ? '••'
-                  : stats.next
-                    ? stats.next + 'd'
-                    : 'Today',
+                masked ? '••' : stats.next ? stats.next + 'd' : 'Today',
               ],
             ].map(([k, v]) => (
               <div key={k}>
@@ -797,7 +836,11 @@ function Life({ db, profile, now, settings, onUpdateMilestones }) {
           </div>
           {profile.show80YearRef !== false && (
             <>
-              <progress max={100} value={stats.pct} />
+              <progress
+                aria-label="Life reference"
+                max={100}
+                value={stats.pct}
+              />
               <small>
                 {masked ? '••' : stats.pct.toFixed(1)}% of an{' '}
                 {profile.refYears || 80}-year illustrative reference
@@ -822,13 +865,22 @@ function Life({ db, profile, now, settings, onUpdateMilestones }) {
         return (
           <div className="row line" key={m.id} style={{ fontSize: 13 }}>
             <span>{m.title}</span>
-            <b>{diff === 0 ? 'Today' : diff > 0 ? `in ${diff}d` : `${Math.abs(diff)}d ago`}</b>
+            <b>
+              {diff === 0
+                ? 'Today'
+                : diff > 0
+                  ? `in ${diff}d`
+                  : `${Math.abs(diff)}d ago`}
+            </b>
           </div>
         )
       })}
 
       {milestonesOpen && (
-        <Dialog title="Milestones & countdowns" close={() => setMilestonesOpen(false)}>
+        <Dialog
+          title="Milestones & countdowns"
+          close={() => setMilestonesOpen(false)}
+        >
           <form
             onSubmit={(e) => {
               e.preventDefault()
@@ -850,7 +902,12 @@ function Life({ db, profile, now, settings, onUpdateMilestones }) {
               </label>
               <label>
                 Date
-                <input name="date" type="date" required defaultValue={todayKey} />
+                <input
+                  name="date"
+                  type="date"
+                  required
+                  defaultValue={todayKey}
+                />
               </label>
             </div>
             <button className="btn solid">Add milestone</button>
@@ -872,16 +929,27 @@ function Life({ db, profile, now, settings, onUpdateMilestones }) {
               </div>
             ))}
           </div>
-          <button type="button" className="link" onClick={() => { setMilestonesOpen(false); settings() }}>
+          <button
+            type="button"
+            className="link"
+            onClick={() => {
+              setMilestonesOpen(false)
+              settings()
+            }}
+          >
             Edit birthday & reference timeline
           </button>
         </Dialog>
       )}
 
       {weeksOpen && stats && (
-        <Dialog title="Years grid (illustrative)" close={() => setWeeksOpen(false)}>
+        <Dialog
+          title="Years grid (illustrative)"
+          close={() => setWeeksOpen(false)}
+        >
           <p className="muted">
-            Each square represents one year of a configurable {profile.refYears || 80}-year reference.
+            Each square represents one year of a configurable{' '}
+            {profile.refYears || 80}-year reference.
           </p>
           <div className="years-grid" aria-label="Years lived grid">
             {Array.from({ length: profile.refYears || 80 }, (_, idx) => (
@@ -901,6 +969,7 @@ function Life({ db, profile, now, settings, onUpdateMilestones }) {
 function Journal({ db, day, now, patch, onUpdateDayKey, onAddLetter }) {
   const [extraOpen, setExtraOpen] = useState(false)
   const [letterOpen, setLetterOpen] = useState(false)
+  const [tagDraft, setTagDraft] = useState(null)
   const masked = profileMasked(db)
   const meta = day.journalMeta || {}
   const todayKey = dateKey(now)
@@ -939,10 +1008,7 @@ function Journal({ db, day, now, patch, onUpdateDayKey, onAddLetter }) {
               patch({ journalMeta: { ...meta, favorite: !meta.favorite } })
             }
           >
-            <Star
-              size={15}
-              fill={meta.favorite ? 'currentColor' : 'none'}
-            />
+            <Star size={15} fill={meta.favorite ? 'currentColor' : 'none'} />
           </IconButton>
           <button
             type="button"
@@ -956,6 +1022,7 @@ function Journal({ db, day, now, patch, onUpdateDayKey, onAddLetter }) {
             type="button"
             className="link"
             style={{ fontSize: 12 }}
+            aria-label="Write a future letter"
             onClick={() => setLetterOpen(true)}
           >
             <Mail size={13} />
@@ -1029,8 +1096,10 @@ function Journal({ db, day, now, patch, onUpdateDayKey, onAddLetter }) {
           <input
             aria-label="Tags (comma separated)"
             placeholder="Tags: morning, calm"
-            value={(meta.tags || []).join(', ')}
-            onChange={(e) =>
+            value={tagDraft ?? (meta.tags || []).join(', ')}
+            onBlur={() => setTagDraft(null)}
+            onChange={(e) => {
+              setTagDraft(e.target.value)
               patch({
                 journalMeta: {
                   ...meta,
@@ -1040,13 +1109,16 @@ function Journal({ db, day, now, patch, onUpdateDayKey, onAddLetter }) {
                     .filter(Boolean),
                 },
               })
-            }
+            }}
           />
         </div>
       )}
 
       {letterOpen && (
-        <Dialog title="Letter to a future date" close={() => setLetterOpen(false)}>
+        <Dialog
+          title="Letter to a future date"
+          close={() => setLetterOpen(false)}
+        >
           <p className="muted">
             Revealed on or after the chosen date when you open Daynity. Note:
             this is a display preference — the text remains in local browser
@@ -1077,7 +1149,12 @@ function Journal({ db, day, now, patch, onUpdateDayKey, onAddLetter }) {
             </label>
             <label>
               Message
-              <textarea name="body" rows={4} required placeholder="Write freely..." />
+              <textarea
+                name="body"
+                rows={4}
+                required
+                placeholder="Write freely..."
+              />
             </label>
             <button className="btn solid">Seal letter locally</button>
           </form>
@@ -1141,10 +1218,18 @@ function SavingsBudgetsWidget({ db, now, day, patch, onUpdateDb }) {
           <PiggyBank /> Savings & Budgets
         </h3>
         <div className="controls">
-          <button type="button" className="link" onClick={() => setOpenModal('budget')}>
+          <button
+            type="button"
+            className="link"
+            onClick={() => setOpenModal('budget')}
+          >
             Budget
           </button>
-          <button type="button" className="link" onClick={() => setOpenModal('goal')}>
+          <button
+            type="button"
+            className="link"
+            onClick={() => setOpenModal('goal')}
+          >
             + Goal
           </button>
         </div>
@@ -1159,7 +1244,11 @@ function SavingsBudgetsWidget({ db, now, day, patch, onUpdateDb }) {
               {masked ? '••••' : money(monthlyCap, currency)}
             </b>
           </div>
-          <progress value={Math.min(monthSpend, monthlyCap)} max={monthlyCap} />
+          <progress
+            aria-label="Monthly spending"
+            value={Math.min(monthSpend, monthlyCap)}
+            max={monthlyCap}
+          />
           {usedPct >= alertPct && (
             <small style={{ color: '#b45309' }}>
               {usedPct}% of monthly budget used
@@ -1201,7 +1290,11 @@ function SavingsBudgetsWidget({ db, now, day, patch, onUpdateDb }) {
                 {masked ? '••••' : money(g.targetCents, g.currency)}
               </b>
             </div>
-            <progress value={Math.min(saved, g.targetCents)} max={g.targetCents} />
+            <progress
+              aria-label={g.name}
+              value={Math.min(saved, g.targetCents)}
+              max={g.targetCents}
+            />
             <div className="row">
               <button
                 type="button"
@@ -1216,7 +1309,12 @@ function SavingsBudgetsWidget({ db, now, day, patch, onUpdateDb }) {
                             ...x,
                             contributions: [
                               ...(x.contributions || []),
-                              { id: uid(), date: todayKey, cents: 50000, note: 'Manual' },
+                              {
+                                id: uid(),
+                                date: todayKey,
+                                cents: 50000,
+                                note: 'Manual',
+                              },
                             ],
                           }
                         : x,
@@ -1236,7 +1334,10 @@ function SavingsBudgetsWidget({ db, now, day, patch, onUpdateDb }) {
                       ...prev,
                       savings: prev.savings.map((x) =>
                         x.id === g.id
-                          ? { ...x, contributions: x.contributions.slice(0, -1) }
+                          ? {
+                              ...x,
+                              contributions: x.contributions.slice(0, -1),
+                            }
                           : x,
                       ),
                     }))
@@ -1251,7 +1352,10 @@ function SavingsBudgetsWidget({ db, now, day, patch, onUpdateDb }) {
       })}
 
       {openModal === 'budget' && (
-        <Dialog title={`Monthly budget (${currency})`} close={() => setOpenModal(null)}>
+        <Dialog
+          title={`Monthly budget (${currency})`}
+          close={() => setOpenModal(null)}
+        >
           <form
             onSubmit={(e) => {
               e.preventDefault()
@@ -1307,11 +1411,23 @@ function SavingsBudgetsWidget({ db, now, day, patch, onUpdateDb }) {
           >
             <label>
               Goal name
-              <input name="name" required autoFocus placeholder="Emergency fund" />
+              <input
+                name="name"
+                required
+                autoFocus
+                placeholder="Emergency fund"
+              />
             </label>
             <label>
               Target ({currency})
-              <input name="target" type="number" min="1" required placeholder="25000" />
+              <input
+                name="target"
+                type="number"
+                max="10000000000"
+                min="1"
+                required
+                placeholder="25000"
+              />
             </label>
             <button className="btn solid">Create goal</button>
           </form>
@@ -1324,8 +1440,7 @@ function SavingsBudgetsWidget({ db, now, day, patch, onUpdateDb }) {
 function CustomTrackersWidget({ db, day, patch, settings }) {
   const trackers = db.customTrackers || []
   const vals = day.customValues || {}
-  const setVal = (id, v) =>
-    patch({ customValues: { ...vals, [id]: v } })
+  const setVal = (id, v) => patch({ customValues: { ...vals, [id]: v } })
 
   return (
     <article className="card custom-trackers-card">
@@ -1339,7 +1454,8 @@ function CustomTrackersWidget({ db, day, patch, settings }) {
       </div>
       {!trackers.length && (
         <p className="muted" style={{ fontSize: 14 }}>
-          Create custom checkbox, count, duration, rating or number trackers in Customize → Widgets.
+          Create custom checkbox, count, duration, rating or number trackers in
+          Customize → Widgets.
         </p>
       )}
       <div className="habitlist">
@@ -1348,9 +1464,11 @@ function CustomTrackersWidget({ db, day, patch, settings }) {
           return (
             <div className="row line" key={t.id}>
               <span>
-                <i className="dot" style={{ background: t.color || 'var(--accent)' }} />
-                {t.name}{' '}
-                {t.unit && <small className="muted">({t.unit})</small>}
+                <i
+                  className="dot"
+                  style={{ background: t.color || 'var(--accent)' }}
+                />
+                {t.name} {t.unit && <small className="muted">({t.unit})</small>}
               </span>
               {t.type === 'checkbox' ? (
                 <input
@@ -1363,7 +1481,9 @@ function CustomTrackersWidget({ db, day, patch, settings }) {
                 <div className="controls">
                   <IconButton
                     label={`Decrease ${t.name}`}
-                    onClick={() => setVal(t.id, Math.max(0, (Number(cur) || 0) - 1))}
+                    onClick={() =>
+                      setVal(t.id, Math.max(0, (Number(cur) || 0) - 1))
+                    }
                   >
                     <Minus size={14} />
                   </IconButton>
@@ -1382,7 +1502,19 @@ function CustomTrackersWidget({ db, day, patch, settings }) {
                   style={{ width: 84 }}
                   value={cur ?? ''}
                   onChange={(e) =>
-                    setVal(t.id, e.target.value === '' ? '' : Number(e.target.value))
+                    setVal(
+                      t.id,
+                      e.target.value === ''
+                        ? ''
+                        : t.type === 'rating'
+                          ? Math.min(
+                              5,
+                              Math.max(1, Math.round(Number(e.target.value))),
+                            )
+                          : t.type === 'duration'
+                            ? Math.max(0, Number(e.target.value))
+                            : Number(e.target.value),
+                    )
                   }
                 />
               )}
@@ -1414,6 +1546,7 @@ const widgets = {
 }
 
 export function Today({
+  scene,
   db,
   now,
   link,
@@ -1444,7 +1577,12 @@ export function Today({
   // Check for most recent unacknowledged Note to tomorrow from a past day
   const pendingTomorrowNote = useMemo(() => {
     const pastKeys = Object.keys(db.days || {})
-      .filter((k) => k < key && (db.days[k]?.noteToTomorrow || '').trim() && !db.days[k]?.noteAcked)
+      .filter(
+        (k) =>
+          k < key &&
+          (db.days[k]?.noteToTomorrow || '').trim() &&
+          !db.days[k]?.noteAcked,
+      )
       .sort()
     const last = pastKeys.at(-1)
     return last ? { key: last, text: db.days[last].noteToTomorrow } : null
@@ -1462,7 +1600,10 @@ export function Today({
   return (
     <main className="wrap today">
       <section className="banner">
-        <Landscape scene={profile.scene} paused={profile.quiet || profile.pauseDecorations} />
+        <Landscape
+          scene={scene}
+          paused={profile.quiet || profile.pauseDecorations}
+        />
         <div className="row">
           <span className="date">
             <Sun size={17} />
@@ -1512,14 +1653,27 @@ export function Today({
         )}
 
         <div className="banner-actions">
-          <button type="button" className="glass-pill" onClick={() => setMorningOpen(true)}>
+          <button
+            type="button"
+            className="glass-pill"
+            onClick={() => setMorningOpen(true)}
+          >
             <Sunrise size={14} /> Morning check-in
           </button>
-          <button type="button" className="glass-pill" onClick={() => setEveningOpen(true)}>
+          <button
+            type="button"
+            className="glass-pill"
+            onClick={() => setEveningOpen(true)}
+          >
             <MoonStar size={14} /> Evening review
           </button>
-          <button type="button" className="glass-pill" onClick={() => setLighterOpen(true)}>
-            <Feather size={14} /> {day.lighterMode?.active ? 'Lighter day active' : 'Take it easy'}
+          <button
+            type="button"
+            className="glass-pill"
+            onClick={() => setLighterOpen(true)}
+          >
+            <Feather size={14} />{' '}
+            {day.lighterMode?.active ? 'Lighter day active' : 'Take it easy'}
           </button>
         </div>
       </section>
@@ -1537,6 +1691,7 @@ export function Today({
             <Widget
               key={w}
               day={day}
+              scene={scene}
               db={db}
               now={now}
               link={link}
@@ -1548,8 +1703,12 @@ export function Today({
               onStartFocus={onStartFocus}
               onUpdateDb={onUpdateDb}
               onUpdateDayKey={updateDayKey}
-              onUpdateTasks={(tasks) => onUpdateDb((prev) => ({ ...prev, tasks }))}
-              onUpdateRoutines={(routines) => onUpdateDb((prev) => ({ ...prev, routines }))}
+              onUpdateTasks={(tasks) =>
+                onUpdateDb((prev) => ({ ...prev, tasks }))
+              }
+              onUpdateRoutines={(routines) =>
+                onUpdateDb((prev) => ({ ...prev, routines }))
+              }
               onUpdateMilestones={(milestones) =>
                 onUpdateDb((prev) => ({ ...prev, milestones }))
               }

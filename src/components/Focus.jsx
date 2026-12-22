@@ -1,4 +1,4 @@
-import { useState, useRef } from 'react'
+import { useState, useRef, useEffect } from 'react'
 import {
   Play,
   Pause,
@@ -25,6 +25,7 @@ const pad = (n) => String(n).padStart(2, '0')
 
 export function Focus({
   scene,
+  demo,
   select,
   link,
   minutes,
@@ -54,11 +55,25 @@ export function Focus({
   const isRunning = focusState.status === 'running'
   const isCompleted = !isStopwatch && focusState.status === 'completed'
 
+  useEffect(() => {
+    const sync = () => setIsFullscreen(Boolean(document.fullscreenElement))
+    document.addEventListener('fullscreenchange', sync)
+    return () => document.removeEventListener('fullscreenchange', sync)
+  }, [])
   function toggleFullscreen() {
-    if (!document.fullscreenElement && containerRef.current?.requestFullscreen) {
-      containerRef.current.requestFullscreen().then(() => setIsFullscreen(true)).catch(() => {})
+    if (
+      !document.fullscreenElement &&
+      containerRef.current?.requestFullscreen
+    ) {
+      containerRef.current
+        .requestFullscreen()
+        .then(() => setIsFullscreen(true))
+        .catch(() => {})
     } else if (document.fullscreenElement && document.exitFullscreen) {
-      document.exitFullscreen().then(() => setIsFullscreen(false)).catch(() => {})
+      document
+        .exitFullscreen()
+        .then(() => setIsFullscreen(false))
+        .catch(() => {})
     }
   }
 
@@ -81,6 +96,7 @@ export function Focus({
       </div>
 
       <div className="hero-copy">
+        <h1 className="sr-only">Focus</h1>
         <input
           aria-label="Focus task"
           placeholder="What needs your attention?"
@@ -89,7 +105,10 @@ export function Focus({
           onChange={(e) => onSetTask(e.target.value)}
         />
 
-        <div className="pills" style={{ justifyContent: 'center', marginTop: 10 }}>
+        <div
+          className="pills"
+          style={{ justifyContent: 'center', marginTop: 10 }}
+        >
           <button
             type="button"
             disabled={isRunning}
@@ -130,7 +149,9 @@ export function Focus({
                 type="button"
                 key={n}
                 disabled={isRunning}
-                aria-pressed={focusState.length === n && focusState.phase === 'work'}
+                aria-pressed={
+                  focusState.length === n && focusState.phase === 'work'
+                }
                 onClick={() => onSetLength(n)}
               >
                 {n} min
@@ -152,7 +173,7 @@ export function Focus({
                 min="1"
                 max="180"
                 disabled={isRunning}
-                placeholder="Custom"
+                placeholder="Minutes"
                 aria-label="Custom minutes"
                 value={customMin}
                 onChange={(e) => setCustomMin(e.target.value)}
@@ -210,19 +231,19 @@ export function Focus({
             </button>
           )}
 
-          <IconButton
-            className="outline"
-            label="Reset timer"
-            onClick={onReset}
-          >
+          <IconButton className="outline" label="Reset timer" onClick={onReset}>
             <RotateCcw />
           </IconButton>
         </div>
 
         <small role="status">
           {isCompleted
-            ? `Session complete (${focusState.completedDateKey}). Work minutes logged once.`
-            : 'Timer persists across views and reloads. Countdowns log to the local day of scheduled finish.'}
+            ? focusState.phase === 'break'
+              ? 'Break complete.'
+              : `Session complete (${focusState.completedDateKey}). Work minutes logged once.`
+            : demo
+              ? 'Sample session · Reloading resets this timer.'
+              : 'Timer persists across views and reloads. Countdowns log to the local day of scheduled finish.'}
         </small>
 
         <div className="parking-box">
@@ -237,7 +258,7 @@ export function Focus({
           >
             <input
               aria-label="Park a distraction"
-              placeholder="Park a stray thought without leaving focus..."
+              placeholder="Park a stray thought…"
               value={thought}
               onChange={(e) => setThought(e.target.value)}
             />

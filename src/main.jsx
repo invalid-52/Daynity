@@ -3,7 +3,7 @@ import { createRoot } from 'react-dom/client'
 import App from './App.jsx'
 
 if (
-  typeof window !== 'undefined' &&
+  import.meta.env.PROD &&
   window.location.protocol.startsWith('http') &&
   'serviceWorker' in navigator
 ) {

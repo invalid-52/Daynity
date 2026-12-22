@@ -1,12 +1,4 @@
-import {
-  CURRENCIES,
-  dateKey,
-  localDate,
-  measure,
-  money,
-  shift,
-  total,
-} from './model.js'
+import { CURRENCIES, dateKey, measure, shift, total } from './model.js'
 
 export function periodSummary(db, keys, currency) {
   let loggedDays = 0
@@ -66,7 +58,7 @@ export function periodSummary(db, keys, currency) {
   }
 }
 
-export function generateObservations(db, keys, currency) {
+export function generateObservations(db, keys) {
   const obs = []
   let walkCount = 0
   let walkDays = []
@@ -132,7 +124,9 @@ export function buildWeeklyReview(db, now, mode = 'rolling') {
   let isPartial = false
 
   if (mode === 'rolling') {
-    currentKeys = Array.from({ length: 7 }, (_, i) => dateKey(shift(now, i - 6)))
+    currentKeys = Array.from({ length: 7 }, (_, i) =>
+      dateKey(shift(now, i - 6)),
+    )
     priorKeys = Array.from({ length: 7 }, (_, i) => dateKey(shift(now, i - 13)))
   } else if (mode === 'calendar-week') {
     const wd = now.getDay()
@@ -157,7 +151,14 @@ export function buildWeeklyReview(db, now, mode = 'rolling') {
     const prevMonthEnd = new Date(y, m, 0, 12)
     const prevDays = prevMonthEnd.getDate()
     priorKeys = Array.from({ length: prevDays }, (_, i) =>
-      dateKey(new Date(prevMonthEnd.getFullYear(), prevMonthEnd.getMonth(), i + 1, 12)),
+      dateKey(
+        new Date(
+          prevMonthEnd.getFullYear(),
+          prevMonthEnd.getMonth(),
+          i + 1,
+          12,
+        ),
+      ),
     )
     isPartial = d < daysInMonth
   }
@@ -166,7 +167,7 @@ export function buildWeeklyReview(db, now, mode = 'rolling') {
   const current = periodSummary(db, currentKeys, currency)
   const prior = periodSummary(db, priorKeys, currency)
   const canCompare = current.loggedDays >= 2 && prior.loggedDays >= 2
-  const observations = generateObservations(db, currentKeys, currency)
+  const observations = generateObservations(db, currentKeys)
 
   return {
     mode,
@@ -183,12 +184,9 @@ export function buildWeeklyReview(db, now, mode = 'rolling') {
 export function evaluateExperiment(db, exp) {
   const minDays = Math.max(2, Number(exp.minDays) || 3)
   const collect = (startKey, endKey) => {
-    const start = localDate(startKey),
-      end = localDate(endKey)
     const days = []
-    for (let d = new Date(start); d <= end; d = shift(d, 1)) {
-      const k = dateKey(d)
-      const day = db.days[k]
+    for (const [k, day] of Object.entries(db.days)) {
+      if (k < startKey || k > endKey) continue
       const val = measure(day, exp.outcome, db.profile.currency)
       if (val !== null && val !== undefined) days.push({ key: k, val })
     }
@@ -223,18 +221,18 @@ export function weekInBloomPoints(db, now) {
     const hasFocus = (day?.focus || 0) > 0
     const hasReflection = Boolean(
       (day?.note || '').trim() ||
-        day?.eveningReflection?.trim() ||
-        day?.journalMeta?.highlight?.trim(),
+      day?.eveningReflection?.trim() ||
+      day?.journalMeta?.highlight?.trim(),
     )
     const recorded = Boolean(
       day &&
-        (hasPriority ||
-          hasFocus ||
-          hasReflection ||
-          day.water > 0 ||
-          day.steps !== null ||
-          day.sleep !== null ||
-          day.expenses?.length > 0),
+      (hasPriority ||
+        hasFocus ||
+        hasReflection ||
+        day.water > 0 ||
+        day.steps !== null ||
+        day.sleep !== null ||
+        day.expenses?.length > 0),
     )
     return {
       index: i,

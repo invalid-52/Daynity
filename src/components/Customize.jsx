@@ -21,6 +21,7 @@ import {
   mergeBackups,
   uid,
   validate,
+  upgradeV1toV2,
 } from '../model'
 import {
   NAMED_LAYOUTS,
@@ -131,7 +132,9 @@ export function Customize({ db, save, close, demo, onStartTour }) {
     const rows = buildCsvRows()
     const csv = rows.map((r) => r.map(csvCell).join(',')).join('\n')
     const a = document.createElement('a')
-    a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }))
+    a.href = URL.createObjectURL(
+      new Blob([csv], { type: 'text/csv;charset=utf-8' }),
+    )
     a.download = 'Daynity-Expenses-' + dateKey(new Date()) + '.csv'
     a.click()
     setTimeout(() => URL.revokeObjectURL(a.href), 2000)
@@ -140,13 +143,14 @@ export function Customize({ db, save, close, demo, onStartTour }) {
   async function handleFileSelect(e) {
     const file = e.target.files[0]
     e.target.value = ''
+    setRestorePreview(null)
     if (!file) return
     try {
       if (file.size > 10000000) throw Error()
       const data = JSON.parse(await file.text())
       if (!validate(data)) throw Error()
       setRestorePreview({
-        data,
+        data: upgradeV1toV2(data),
         daysCount: Object.keys(data.days || {}).length,
       })
       warn('')
@@ -236,7 +240,8 @@ export function Customize({ db, save, close, demo, onStartTour }) {
               <div className="mood-preview-box">
                 <div className="row">
                   <strong>
-                    <Sparkles size={14} /> Proposed changes (deterministic local rules)
+                    <Sparkles size={14} /> Proposed changes (deterministic local
+                    rules)
                   </strong>
                   <small className="tag">
                     {SCENES.find((s) => s.id === previewProfile.scene)?.name}
@@ -282,8 +287,12 @@ export function Customize({ db, save, close, demo, onStartTour }) {
                 )}
 
                 {moodAnalysis.unknownWords.length > 0 && (
-                  <small className="muted" style={{ display: 'block', marginTop: 6 }}>
-                    Unrecognized words kept neutral: {moodAnalysis.unknownWords.join(', ')}
+                  <small
+                    className="muted"
+                    style={{ display: 'block', marginTop: 6 }}
+                  >
+                    Unrecognized words kept neutral:{' '}
+                    {moodAnalysis.unknownWords.join(', ')}
                   </small>
                 )}
 
@@ -332,7 +341,12 @@ export function Customize({ db, save, close, demo, onStartTour }) {
                   type="button"
                   onClick={() => {
                     setUndoProfile(p)
-                    set({ ...DEFAULT_PROFILE, name: p.name, phrase: p.phrase, birthday: p.birthday })
+                    set({
+                      ...DEFAULT_PROFILE,
+                      name: p.name,
+                      phrase: p.phrase,
+                      birthday: p.birthday,
+                    })
                     setStatusMsg('Reset layout to defaults.')
                   }}
                 >
@@ -417,7 +431,9 @@ export function Customize({ db, save, close, demo, onStartTour }) {
                   max="1000"
                   step="10"
                   value={p.glassMl || 250}
-                  onChange={(e) => change({ glassMl: Number(e.target.value) || 250 })}
+                  onChange={(e) =>
+                    change({ glassMl: Number(e.target.value) || 250 })
+                  }
                 />
               </label>
               <label>
@@ -448,7 +464,9 @@ export function Customize({ db, save, close, demo, onStartTour }) {
                 Start of week
                 <select
                   value={p.weekStart ?? 1}
-                  onChange={(e) => change({ weekStart: Number(e.target.value) })}
+                  onChange={(e) =>
+                    change({ weekStart: Number(e.target.value) })
+                  }
                 >
                   <option value={1}>Monday</option>
                   <option value={0}>Sunday</option>
@@ -475,7 +493,9 @@ export function Customize({ db, save, close, demo, onStartTour }) {
               <input
                 type="checkbox"
                 checked={Boolean(p.openTodayDirectly)}
-                onChange={(e) => change({ openTodayDirectly: e.target.checked })}
+                onChange={(e) =>
+                  change({ openTodayDirectly: e.target.checked })
+                }
               />
               Open Today directly on future visits
             </label>
@@ -485,7 +505,8 @@ export function Customize({ db, save, close, demo, onStartTour }) {
                 checked={Boolean(p.presentationMode)}
                 onChange={(e) => change({ presentationMode: e.target.checked })}
               />
-              Presentation mode (visually masks names, amounts & notes on screen)
+              Presentation mode (visually masks names, amounts & notes on
+              screen)
             </label>
             <label className="check">
               <input
@@ -508,7 +529,10 @@ export function Customize({ db, save, close, demo, onStartTour }) {
                 placeholder="Filter widgets..."
               />
             </label>
-            <div className="habitlist" style={{ marginTop: 8, maxHeight: 260, overflowY: 'auto' }}>
+            <div
+              className="habitlist"
+              style={{ marginTop: 8, maxHeight: 260, overflowY: 'auto' }}
+            >
               {filteredWidgets.map((w) => {
                 const i = p.order.indexOf(w)
                 return (
@@ -556,11 +580,13 @@ export function Customize({ db, save, close, demo, onStartTour }) {
               <strong>Custom tracker builder</strong>
               <div className="fieldpair" style={{ marginTop: 6 }}>
                 <input
+                  aria-label="Tracker name"
                   placeholder="Tracker name (e.g. Tea cups)"
                   value={trackerName}
                   onChange={(e) => setTrackerName(e.target.value)}
                 />
                 <select
+                  aria-label="Tracker type"
                   value={trackerType}
                   onChange={(e) => setTrackerType(e.target.value)}
                 >
@@ -573,6 +599,7 @@ export function Customize({ db, save, close, demo, onStartTour }) {
               </div>
               <div className="row" style={{ marginTop: 6 }}>
                 <input
+                  aria-label="Tracker unit"
                   placeholder="Unit (optional)"
                   value={trackerUnit}
                   onChange={(e) => setTrackerUnit(e.target.value)}
@@ -650,13 +677,19 @@ export function Customize({ db, save, close, demo, onStartTour }) {
                 {csvPreviewOpen && (
                   <div className="mood-preview-box">
                     <small className="muted">
-                      Columns: Date, Description, Category, Amount, Currency ({buildCsvRows().length - 1} rows). Formula prefixes are escaped automatically.
+                      Columns: Date, Description, Category, Amount, Currency (
+                      {buildCsvRows().length - 1} rows). Formula prefixes are
+                      escaped automatically.
                     </small>
                     <div className="row" style={{ marginTop: 8 }}>
                       <button
                         type="button"
                         className="btn solid"
-                        style={{ minHeight: 36, padding: '0 14px', fontSize: 13 }}
+                        style={{
+                          minHeight: 36,
+                          padding: '0 14px',
+                          fontSize: 13,
+                        }}
                         onClick={downloadCsv}
                       >
                         Confirm CSV download
@@ -669,7 +702,11 @@ export function Customize({ db, save, close, demo, onStartTour }) {
                   <span>
                     <Upload size={18} /> Restore from a JSON backup
                   </span>
-                  <input type="file" accept=".json" onChange={handleFileSelect} />
+                  <input
+                    type="file"
+                    accept=".json"
+                    onChange={handleFileSelect}
+                  />
                 </label>
 
                 {restorePreview && (
@@ -678,13 +715,21 @@ export function Customize({ db, save, close, demo, onStartTour }) {
                       Backup ready ({restorePreview.daysCount} days)
                     </strong>
                     <p className="muted" style={{ fontSize: 13 }}>
-                      Choose Merge to combine by ID without losing existing days, or Replace to overwrite after confirmation.
+                      Choose Merge to combine by ID without losing existing
+                      days, or Replace to overwrite after confirmation.
                     </p>
-                    <div className="row" style={{ flexWrap: 'wrap', marginTop: 8 }}>
+                    <div
+                      className="row"
+                      style={{ flexWrap: 'wrap', marginTop: 8 }}
+                    >
                       <button
                         type="button"
                         className="btn outline"
-                        style={{ minHeight: 36, padding: '0 12px', fontSize: 13 }}
+                        style={{
+                          minHeight: 36,
+                          padding: '0 12px',
+                          fontSize: 13,
+                        }}
                         onClick={() => {
                           save(mergeBackups(db, restorePreview.data))
                           setRestorePreview(null)
@@ -696,8 +741,18 @@ export function Customize({ db, save, close, demo, onStartTour }) {
                       <button
                         type="button"
                         className="btn solid"
-                        style={{ minHeight: 36, padding: '0 12px', fontSize: 13 }}
+                        style={{
+                          minHeight: 36,
+                          padding: '0 12px',
+                          fontSize: 13,
+                        }}
                         onClick={() => {
+                          if (
+                            !confirm(
+                              'Replace your entire dashboard with this backup? This cannot be undone.',
+                            )
+                          )
+                            return
                           save(restorePreview.data)
                           setRestorePreview(null)
                           close()

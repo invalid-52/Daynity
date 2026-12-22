@@ -11,7 +11,7 @@ import {
 
 const SYMBOL_TO_CURRENCY = {
   '₹': 'INR',
-  '$': 'USD',
+  $: 'USD',
   '£': 'GBP',
   '€': 'EUR',
   '₺': 'TRY',
@@ -27,7 +27,13 @@ function resolveDateToken(token, now = new Date()) {
   return null
 }
 
-function parseSingleCommand(raw, day, profile, now = new Date(), todayKey = dateKey(now)) {
+function parseSingleCommand(
+  raw,
+  day,
+  profile,
+  now = new Date(),
+  todayKey = dateKey(now),
+) {
   const value = raw.trim()
   if (!value) return null
   let m
@@ -40,7 +46,21 @@ function parseSingleCommand(raw, day, profile, now = new Date(), todayKey = date
         kind: 'day',
         dateKey: todayKey,
         label: `Add ${delta} to water · ${water} total`,
-        patch: { water },
+        patch: {
+          water,
+          waterLogs: [
+            ...(day.waterLogs || []),
+            {
+              id: uid(),
+              delta,
+              ml: delta * (profile.glassMl || 250),
+              ts: now.toLocaleTimeString([], {
+                hour: '2-digit',
+                minute: '2-digit',
+              }),
+            },
+          ],
+        },
       }
     }
     return null
@@ -83,7 +103,7 @@ function parseSingleCommand(raw, day, profile, now = new Date(), todayKey = date
         kind: 'day',
         dateKey: todayKey,
         label: `Set sleep to ${sleep} hours`,
-        patch: { sleep },
+        patch: { sleep, sleepRange: null },
       }
     }
     return null
@@ -96,7 +116,7 @@ function parseSingleCommand(raw, day, profile, now = new Date(), todayKey = date
         kind: 'day',
         dateKey: todayKey,
         label: `Set sleep to ${sleep} hours`,
-        patch: { sleep },
+        patch: { sleep, sleepRange: null },
       }
     }
     return null
@@ -122,7 +142,9 @@ function parseSingleCommand(raw, day, profile, now = new Date(), todayKey = date
     let cat = 'other'
     let targetDate = todayKey
 
-    const dateMatch = /\s+(today|yesterday|tomorrow|\d{4}-\d\d-\d\d)$/i.exec(rest)
+    const dateMatch = /\s+(today|yesterday|tomorrow|\d{4}-\d\d-\d\d)$/i.exec(
+      rest,
+    )
     if (dateMatch) {
       const resolved = resolveDateToken(dateMatch[1], now)
       if (!resolved) return null
@@ -168,7 +190,9 @@ function parseSingleCommand(raw, day, profile, now = new Date(), todayKey = date
     let due = todayKey
     let estimate = 20
 
-    const dateMatch = /\s+(today|yesterday|tomorrow|\d{4}-\d\d-\d\d)$/i.exec(rest)
+    const dateMatch = /\s+(today|yesterday|tomorrow|\d{4}-\d\d-\d\d)$/i.exec(
+      rest,
+    )
     if (dateMatch) {
       const resolved = resolveDateToken(dateMatch[1], now)
       if (!resolved) return null
@@ -253,7 +277,7 @@ function splitCompoundLine(line) {
   return parts.map((p) => p.trim()).filter(Boolean)
 }
 
-export function parseEntries(raw, db, now = new Date()) {
+export function parseEntries(raw, db, now = new Date(), selected = null) {
   const lines = String(raw || '')
     .split(/\r?\n/)
     .map((l) => l.trim())
@@ -274,10 +298,21 @@ export function parseEntries(raw, db, now = new Date()) {
       const day = getDay(todayKey)
       const parsed = parseSingleCommand(seg, day, db.profile, now, todayKey)
       if (!parsed) {
-        results.push({ raw: seg, valid: false, error: `Could not parse "${seg}"` })
+        results.push({
+          raw: seg,
+          valid: false,
+          error: `Could not parse "${seg}"`,
+        })
       } else {
-        if (parsed.kind === 'day' && parsed.patch) {
-          simDays[parsed.dateKey] = { ...getDay(parsed.dateKey), ...parsed.patch }
+        if (
+          (!selected || selected.includes(results.length)) &&
+          parsed.kind === 'day' &&
+          parsed.patch
+        ) {
+          simDays[parsed.dateKey] = {
+            ...getDay(parsed.dateKey),
+            ...parsed.patch,
+          }
         }
         results.push({ raw: seg, valid: true, ...parsed })
       }

@@ -1,9 +1,15 @@
-import { CORE_WIDGETS, WIDGETS } from './model.js'
+import { WIDGETS } from './model.js'
 
 export const NAMED_LAYOUTS = {
   Study: {
     scene: 'alpine',
-    topWidgets: ['Tasks & Timeline', '20-minute fit', 'Habits', 'Journal', 'Time'],
+    topWidgets: [
+      'Tasks & Timeline',
+      '20-minute fit',
+      'Habits',
+      'Journal',
+      'Time',
+    ],
     hidden: ['Spending', 'Savings & Budgets', 'Life stats'],
     density: 'comfortable',
     textScale: 'normal',
@@ -25,7 +31,12 @@ export const NAMED_LAYOUTS = {
   Travel: {
     scene: 'coast',
     topWidgets: ['Spending', 'Steps', 'Water', 'Journal', 'Check-in'],
-    hidden: ['Tasks & Timeline', 'Routines', 'Savings & Budgets', 'Custom trackers'],
+    hidden: [
+      'Tasks & Timeline',
+      'Routines',
+      'Savings & Budgets',
+      'Custom trackers',
+    ],
     density: 'spacious',
     textScale: 'large',
   },
@@ -34,7 +45,16 @@ export const NAMED_LAYOUTS = {
 const RULES = [
   {
     id: 'meadow',
-    words: ['calm', 'green', 'meadow', 'slow morning', 'morning', 'gentle', 'fresh', 'garden'],
+    words: [
+      'calm',
+      'green',
+      'meadow',
+      'slow morning',
+      'morning',
+      'gentle',
+      'fresh',
+      'garden',
+    ],
     apply: (prop) => {
       prop.scene = 'meadow'
     },
@@ -42,7 +62,16 @@ const RULES = [
   },
   {
     id: 'coast',
-    words: ['warm', 'coast', 'energetic', 'active', 'move', 'sun', 'beach', 'bright'],
+    words: [
+      'warm',
+      'coast',
+      'energetic',
+      'active',
+      'move',
+      'sun',
+      'beach',
+      'bright',
+    ],
     apply: (prop) => {
       prop.scene = 'coast'
     },
@@ -50,7 +79,17 @@ const RULES = [
   },
   {
     id: 'alpine',
-    words: ['quiet night', 'night', 'alpine', 'dark', 'exam', 'deep focus', 'study', 'stars', 'evening'],
+    words: [
+      'quiet night',
+      'night',
+      'alpine',
+      'dark',
+      'exam',
+      'deep focus',
+      'study',
+      'stars',
+      'evening',
+    ],
     apply: (prop) => {
       prop.scene = 'alpine'
     },
@@ -58,7 +97,14 @@ const RULES = [
   },
   {
     id: 'quiet',
-    words: ['reduced motion', 'reduce motion', 'still', 'less motion', 'slow morning', 'calm'],
+    words: [
+      'reduced motion',
+      'reduce motion',
+      'still',
+      'less motion',
+      'slow morning',
+      'calm',
+    ],
     apply: (prop) => {
       prop.quiet = true
     },
@@ -108,7 +154,8 @@ const RULES = [
 
 const NEGATIONS = [
   {
-    pattern: /\b(?:no|stop|disable|turn off|without)\s+(?:motion|animation|movement)\b/i,
+    pattern:
+      /\b(?:no|stop|disable|turn off|without)\s+(?:motion|animation|movement)\b/i,
     key: 'noMotion',
     label: 'Turn off decorative motion',
     apply: (prop) => {
@@ -117,7 +164,8 @@ const NEGATIONS = [
     },
   },
   {
-    pattern: /\b(?:no|mute|disable|turn off|without)\s+(?:sound|audio|music)\b/i,
+    pattern:
+      /\b(?:no|mute|disable|turn off|without)\s+(?:sound|audio|music)\b/i,
     key: 'noSound',
     label: 'Keep ambient sound muted',
     apply: () => {},
@@ -167,12 +215,40 @@ const NEGATIONS = [
 ]
 
 const KNOWN_STOPWORDS = new Set([
-  'a', 'an', 'the', 'and', 'or', 'with', 'for', 'to', 'in', 'on', 'my', 'of',
-  'keep', 'show', 'hide', 'turn', 'off', 'no', 'first', 'near', 'top', 'up',
-  'fewer', 'cards', 'text', 'bigger', 'larger', 'large', 'set', 'mood', 'make',
+  'a',
+  'an',
+  'the',
+  'and',
+  'or',
+  'with',
+  'for',
+  'to',
+  'in',
+  'on',
+  'my',
+  'of',
+  'keep',
+  'show',
+  'hide',
+  'turn',
+  'off',
+  'no',
+  'first',
+  'near',
+  'top',
+  'up',
+  'fewer',
+  'cards',
+  'text',
+  'bigger',
+  'larger',
+  'large',
+  'set',
+  'mood',
+  'make',
 ])
 
-export function parseMoodPrompt(raw, currentProfile) {
+export function parseMoodPrompt(raw) {
   const text = String(raw || '').trim()
   if (!text) {
     return {
@@ -188,7 +264,9 @@ export function parseMoodPrompt(raw, currentProfile) {
   const matchedTokens = new Set()
 
   // 1. Check explicit negations & keeps first (explicit restrictions win)
-  const explicitSceneLock = /\bkeep\s+(?:the\s+)?(coast|meadow|alpine)\b/i.exec(lower)
+  const explicitSceneLock = /\bkeep\s+(?:the\s+)?(coast|meadow|alpine)\b/i.exec(
+    lower,
+  )
   for (const neg of NEGATIONS) {
     if (neg.pattern.test(lower)) {
       proposals.push({
@@ -198,7 +276,8 @@ export function parseMoodPrompt(raw, currentProfile) {
         type: neg.hide ? 'hide' : neg.show ? 'show' : 'profile',
         neg,
       })
-      neg.pattern.exec(lower)[0]
+      neg.pattern
+        .exec(lower)[0]
         .split(/\W+/)
         .forEach((w) => w && matchedTokens.add(w))
     }
@@ -213,7 +292,8 @@ export function parseMoodPrompt(raw, currentProfile) {
       if (sceneProposed) continue
       sceneProposed = true
     }
-    if (rule.id === 'quiet' && proposals.some((p) => p.id === 'noMotion')) continue
+    if (rule.id === 'quiet' && proposals.some((p) => p.id === 'noMotion'))
+      continue
     proposals.push({
       id: rule.id,
       label: rule.label,
@@ -226,14 +306,22 @@ export function parseMoodPrompt(raw, currentProfile) {
 
   // Identify unknown words for transparent user feedback
   const words = lower.split(/[^a-z0-9]+/).filter(Boolean)
-  const unknownWords = [...new Set(words.filter((w) => !matchedTokens.has(w) && !KNOWN_STOPWORDS.has(w)))]
+  const unknownWords = [
+    ...new Set(
+      words.filter((w) => !matchedTokens.has(w) && !KNOWN_STOPWORDS.has(w)),
+    ),
+  ]
 
   const notes = []
   if (!proposals.length) {
-    notes.push('No specific preset words matched. Your current layout is preserved; you can still pick a scene below.')
+    notes.push(
+      'No specific preset words matched. Your current layout is preserved; you can still pick a scene below.',
+    )
   }
   if (proposals.some((p) => p.id === 'noSound')) {
-    notes.push('Ambient sound always starts off unless you turn it on manually.')
+    notes.push(
+      'Ambient sound always starts off unless you turn it on manually.',
+    )
   }
 
   return {
@@ -267,7 +355,9 @@ export function applyMoodProposals(profile, proposals) {
   }
 
   if (promoted.length) {
-    const uniquePromoted = [...new Set(promoted)].filter((w) => WIDGETS.includes(w))
+    const uniquePromoted = [...new Set(promoted)].filter((w) =>
+      WIDGETS.includes(w),
+    )
     uniquePromoted.forEach((w) => hiddenSet.delete(w))
     const rest = next.order.filter((w) => !uniquePromoted.includes(w))
     next.order = [...uniquePromoted, ...rest]
