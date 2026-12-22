@@ -11,6 +11,7 @@ export function QuickLog({
   onPrepareFocus,
   onOpenCustomize,
   onJumpDate,
+  onFindWidget,
   link,
   close,
 }) {
@@ -92,14 +93,14 @@ export function QuickLog({
     const widgets = WIDGETS.map((w) => ({
       type: 'Widget',
       label: w,
-      run: () => (location.hash = link('today')),
+      run: () => onFindWidget(w),
     }))
     const tasks = (db.tasks || [])
       .filter((t) => !t.archived)
       .map((t) => ({
         type: 'Task',
         label: t.title + (t.due ? ' · ' + t.due : ''),
-        run: () => (location.hash = link('today')),
+        run: () => onFindWidget('Tasks & Timeline'),
       }))
     const dates = Object.keys(db.days || {})
       .sort()
@@ -125,7 +126,15 @@ export function QuickLog({
     return all
       .filter((item) => item.label.toLowerCase().includes(q))
       .slice(0, 14)
-  }, [query, db, searchJournal, onOpenCustomize, onJumpDate, link])
+  }, [
+    query,
+    db,
+    searchJournal,
+    onOpenCustomize,
+    onJumpDate,
+    onFindWidget,
+    link,
+  ])
 
   return (
     <Dialog title="Quick log & Command palette" close={close}>

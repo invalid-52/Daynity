@@ -33,7 +33,7 @@ export function loadFocusState() {
       typeof s.sessionId !== 'string' ||
       !Number.isInteger(s.length) ||
       s.length < 1 ||
-      s.length > 180 ||
+      s.length > 480 ||
       !Number.isFinite(s.targetAt) ||
       !Number.isFinite(s.startedAt) ||
       !Array.isArray(s.parked) ||

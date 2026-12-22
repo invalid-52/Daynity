@@ -74,6 +74,7 @@ export default function App() {
     example(new Date(), init.db.profile.scene),
   )
   const [editing, edit] = useState(false)
+  const [widgetTarget, setWidgetTarget] = useState('')
   const [quick, openQuick] = useState(false)
   const [undoSnapshot, setUndoSnapshot] = useState(null)
   const [tourStep, setTourStep] = useState(-1)
@@ -103,6 +104,24 @@ export default function App() {
   const link = (path) => '#' + (demo ? 'demo/' : '') + path
   const key = dateKey(now)
   const returning = Object.keys(mine.days || {}).length > 0
+
+  useEffect(() => {
+    if (!widgetTarget || page !== 'today' || editing) return
+    if (db.profile.hidden.includes(widgetTarget)) {
+      edit(true)
+      return
+    }
+    const index = db.profile.order
+      .filter((w) => !db.profile.hidden.includes(w))
+      .indexOf(widgetTarget)
+    const card = document.querySelector('.widgets')?.children[index]
+    if (card) {
+      card.tabIndex = -1
+      card.focus({ preventScroll: true })
+      card.scrollIntoView({ block: 'center', behavior: 'instant' })
+    }
+    setWidgetTarget('')
+  }, [widgetTarget, page, editing, db.profile])
 
   // Keyboard shortcut Ctrl/Cmd + K
   useEffect(() => {
@@ -592,6 +611,10 @@ export default function App() {
           onApplyEntries={applyQuickEntries}
           onPrepareFocus={prepareFocus}
           onOpenCustomize={() => edit(true)}
+          onFindWidget={(widget) => {
+            setWidgetTarget(widget)
+            location.hash = link('today')
+          }}
           onJumpDate={(k) => {
             location.hash = link('insights') + '/' + k
           }}
@@ -603,9 +626,11 @@ export default function App() {
         <Customize
           db={db}
           demo={demo}
+          findWidget={widgetTarget}
           save={save}
           close={() => {
             setManualSceneOverride(false)
+            setWidgetTarget('')
             edit(false)
           }}
           onStartTour={() => {

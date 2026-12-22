@@ -537,20 +537,24 @@ export function Insights({ db, now, initial, onUpdateDb, link, scene }) {
             </h3>
             {onUpdateDb && (
               <div className="controls">
-                {lastUndo && lastUndo.key === selected && (
-                  <IconButton
-                    label="Undo last day edit"
-                    onClick={() => {
-                      onUpdateDb((prev) => ({
-                        ...prev,
-                        days: { ...prev.days, [selected]: lastUndo.prev },
-                      }))
-                      setLastUndo(null)
-                    }}
-                  >
-                    <RotateCcw size={15} />
-                  </IconButton>
-                )}
+                {lastUndo &&
+                  lastUndo.key === selected &&
+                  lastUndo.after === d && (
+                    <IconButton
+                      label="Undo last day edit"
+                      onClick={() => {
+                        onUpdateDb((prev) => {
+                          const days = { ...prev.days }
+                          if (lastUndo.prev) days[selected] = lastUndo.prev
+                          else delete days[selected]
+                          return { ...prev, days }
+                        })
+                        setLastUndo(null)
+                      }}
+                    >
+                      <RotateCcw size={15} />
+                    </IconButton>
+                  )}
                 <IconButton
                   label="Edit this day’s record"
                   onClick={() => setEditDayOpen(true)}
@@ -593,7 +597,11 @@ export function Insights({ db, now, initial, onUpdateDb, link, scene }) {
                       cost > 0 && (
                         <div className="cost" key={cat}>
                           <span>{cat}</span>
-                          <progress value={cost} max={total(d, c)} />
+                          <progress
+                            aria-label={cat}
+                            value={cost}
+                            max={total(d, c)}
+                          />
                           <b>{masked ? '••••' : money(cost, c)}</b>
                         </div>
                       )
@@ -755,28 +763,26 @@ export function Insights({ db, now, initial, onUpdateDb, link, scene }) {
               e.preventDefault()
               const f = new FormData(e.target)
               const prevDay = dayFor(db, selected)
-              setLastUndo({ key: selected, prev: prevDay })
+
               const nextWater = Number(f.get('water'))
               const nextSteps =
                 f.get('steps') === '' ? null : Number(f.get('steps'))
               const nextSleep =
                 f.get('sleep') === '' ? null : Number(f.get('sleep'))
+              const corrected = {
+                ...prevDay,
+                water: nextWater,
+                waterLogs: nextWater === prevDay.water ? prevDay.waterLogs : [],
+                steps: nextSteps,
+                sleep: nextSleep,
+                sleepRange:
+                  nextSleep === prevDay.sleep ? prevDay.sleepRange : null,
+                note: f.get('note'),
+              }
+              setLastUndo({ key: selected, prev: d, after: corrected })
               onUpdateDb((prev) => ({
                 ...prev,
-                days: {
-                  ...prev.days,
-                  [selected]: {
-                    ...prevDay,
-                    water: nextWater,
-                    waterLogs:
-                      nextWater === prevDay.water ? prevDay.waterLogs : [],
-                    steps: nextSteps,
-                    sleep: nextSleep,
-                    sleepRange:
-                      nextSleep === prevDay.sleep ? prevDay.sleepRange : null,
-                    note: f.get('note'),
-                  },
-                },
+                days: { ...prev.days, [selected]: corrected },
               }))
               setEditDayOpen(false)
             }}

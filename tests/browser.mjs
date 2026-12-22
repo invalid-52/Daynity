@@ -208,6 +208,12 @@ try {
   await field('steps').fill('3000')
   await click('Save correction')
   await click('Undo last day edit')
+  await click('Previous day')
+  await click('Edit this day’s record')
+  await field('steps').fill('2000')
+  await click('Save correction')
+  await click('Undo last day edit')
+  assert.deepEqual((await data()).days, JSON.parse(json).days)
   await click('This week')
   await click('This month')
   await click('+ New')
@@ -235,6 +241,13 @@ try {
     'Insights ranges, edits, experiment, timer reload, stopwatch, parking and sound controls passed',
   )
   await route('demo/today', '.today')
+  await click('Quick log')
+  await click('Search')
+  await p.getByPlaceholder('Type to search...').fill('journal')
+  await click(/Widget.*Journal/)
+  await p.waitForFunction(() =>
+    document.activeElement.classList.contains('journal'),
+  )
   await click('Quick log')
   await click('Search')
   await click(/Open Insights/)

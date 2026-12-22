@@ -29,8 +29,8 @@ import {
   parseMoodPrompt,
 } from '../personalize'
 
-export function Customize({ db, save, close, demo, onStartTour }) {
-  const [tab, setTab] = useState('Mood')
+export function Customize({ db, save, close, demo, onStartTour, findWidget }) {
+  const [tab, setTab] = useState(findWidget ? 'Widgets' : 'Mood')
   const [p, set] = useState(db.profile)
   const [error, warn] = useState('')
   const [statusMsg, setStatusMsg] = useState('')
@@ -41,7 +41,7 @@ export function Customize({ db, save, close, demo, onStartTour }) {
   const [undoProfile, setUndoProfile] = useState(null)
 
   // Widget library search & custom tracker builder
-  const [widgetQuery, setWidgetQuery] = useState('')
+  const [widgetQuery, setWidgetQuery] = useState(findWidget || '')
   const [trackerName, setTrackerName] = useState('')
   const [trackerType, setTrackerType] = useState('count')
   const [trackerUnit, setTrackerUnit] = useState('')

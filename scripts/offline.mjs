@@ -1,4 +1,4 @@
-// Run from app/ after the Vite build. All files are read from the local build.
+// Run from the project root after the Vite build. All files are read from the local build.
 import fs from 'node:fs'
 const read = (p) => fs.readFileSync('dist/' + p, 'utf8')
 function uri(file, type) {
