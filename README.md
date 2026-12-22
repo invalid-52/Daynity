@@ -1,51 +1,56 @@
-# Daynity V2
+<p align="center">
+  <img src="public/brand/daynity.svg" width="88" alt="Daynity logo">
+</p>
 
-A calm, private daily dashboard with three illustrated scenes (Morning Meadow, Golden Coast, Alpine Night), built with React 19, Vite 5, Lucide icons, custom CSS, and local Fraunces + DM Sans fonts.
+<h1 align="center">Daynity</h1>
+<p align="center"><em>Life, one day at a time.</em></p>
 
-Made by **RHLIVERSE**.
+<p align="center">
+  <a href="https://daynity.vercel.app/"><strong>Open Daynity</strong></a> ·
+  <a href="https://daynity.vercel.app/#demo/today">Try the demo</a> ·
+  <a href="docs/screenshots/README.md">See screenshots</a>
+</p>
 
-## Run from `Daynity/app`
+Daynity is a personal dashboard for planning your day, tracking everyday habits and looking back on the week. You can start with a glass of water, a task or a few lines in your journal. No account is required.
+
+![Today in Morning Meadow with Mira’s sample habits, steps and water intake](docs/screenshots/meadow.webp)
+
+## What you can do
+
+- **Today** brings habits, water, sleep, steps, expenses and your journal together. Add tasks, build routines or set a lighter goal for a busy day.
+- **Quick Log** lets you record several things at once. Press `Ctrl + K` or `Cmd + K`, try `water 2 + steps +500`, then review the changes before saving.
+- **Focus** offers a countdown, stopwatch and ambient sound. Park a thought and send it to your task list or journal later.
+- **Insights** shows trends, streaks and a calendar heatmap. Revisit a past day or turn your week into a postcard.
+
+Choose **Morning Meadow**, **Golden Coast** or **Alpine Night** in Customize. You can also change the order of the widgets, hide the ones you don’t use and set your own goals.
+
+| Insights                                                           | Focus                                                       |
+| ------------------------------------------------------------------ | ----------------------------------------------------------- |
+| ![Sample trends and Week in Bloom](docs/screenshots/insights.webp) | ![Focus timer in Alpine Night](docs/screenshots/focus.webp) |
+
+All screenshots use sample data. [View the mobile layout and other scenes](docs/screenshots/README.md).
+
+## Your data
+
+Entries stay in this browser profile on this device. Before clearing site data or switching devices, download a JSON backup from **Customize → Data**. You can restore it there or export expenses as a CSV. The demo keeps changes in memory and resets on reload.
+
+## Run locally
+
+Daynity uses React, Vite, Lucide icons and CSS. With Node.js and npm installed, run these commands from the repository root.
 
 ```sh
 npm ci
-npm test
 npm run dev
 ```
 
-## Build, Offline Preview, and Checks
+Open the address Vite prints. No API keys or environment file are needed.
 
-```sh
-npm run build
-npm run preview
-npm run offline
-```
+Use `npm test` and `npm run lint` to check your changes. Run `npm run build` and `npm run preview` to try the production build.
 
-`npm run offline` builds `dist/`, embeds all fonts, WebP scenes, SVG brand assets, CSS, and JS into a self-contained `Daynity-Preview.html` (also copied to `../Daynity-V2-Preview.html`).
+[Project guide](docs/guide.md) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md)
 
-## Supported Quick Log Syntax (`Ctrl/Cmd + K`)
+## Credits
 
-- `water 2` — Increment today's water count by 2 glasses
-- `steps 6200` — Set today's absolute step total
-- `steps +500` — Increment today's step total by 500
-- `sleep 7.5` or `slept 7h 30m` — Set sleep duration in half-hour steps
-- `spent 80 on coffee` — Add an expense in your default currency
-- `spent ₹150 on lunch #food yesterday` — Add a tagged expense with currency & date
-- `note A quiet walk` — Append a line to today's journal
-- `task revise arrays 25m tomorrow` — Create a dated task with estimate
-- `focus 25m on database revision` — Prepare a focus session (waits for Start)
-- `done morning walk` — Mark a matching habit done (prompts if multiple match)
-- `water 1 + note Finished chapter 3` — Chain multiple commands with `+` (multi-line paste also supported)
+Daynity grew out of Mini Life Dashboard by berkindev. The [project guide](docs/guide.md#credits-and-licenses) includes the font licenses and third-party notices.
 
-## Storage, Migration & Recovery
-
-- Primary storage key: `daynity-v1` (upgraded idempotently to `version: 2`, preserving `mld-v1` untouched if present).
-- Focus timer state: `daynity-focus-v2` and `daynity-focus-done-v2` (personal only; `#demo/*` is strictly isolated in memory).
-- Backups: Export JSON or formula-safe CSV from **Customize → Data**. JSON restore offers **Merge** (by stable ID) or **Replace all** with confirmation.
-- Presentation mode visually masks names, birthdays, amounts, and notes on screen without altering stored data.
-
-## Credits & Licenses
-
-- Product: **Daynity** · Creator credit: **RHLIVERSE**.
-- Starting point: Mini Life Dashboard (credited in original source to berkindev; retained in `../original/`).
-- Font licenses: `public/fonts/dm-sans-OFL.txt` and `public/fonts/fraunces-OFL.txt`.
-- Dependency notices: `public/third-party.txt`.
+**Made by RHLIVERSE**
