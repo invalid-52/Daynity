@@ -51,6 +51,17 @@ test('New and sample dashboards pass backup validation', () => {
   assert.ok(validate(JSON.parse(JSON.stringify(example(date, 'alpine')))))
   assert.ok(validate(migrate(old)))
 })
+
+test('Profiles can remember a skipped name prompt and still open older backups', () => {
+  const db = fresh()
+  assert.equal(db.profile.namePromptDone, false)
+  db.profile.namePromptDone = true
+  assert.ok(validate(db))
+  db.profile.namePromptDone = 'false'
+  assert.equal(validate(db), false)
+  delete db.profile.namePromptDone
+  assert.ok(validate(db))
+})
 test('Backup validation rejects malformed content and impossible days', () => {
   const db = example(date, 'coast')
   db.days[key].water = -2

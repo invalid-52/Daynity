@@ -41,6 +41,7 @@ const route = async (hash, selector) => {
 try {
   await p.goto(base)
   await p.waitForSelector('.marketing')
+  assert.equal(await p.locator('dialog[open]').count(), 0)
   await p.evaluate(() => document.fonts.ready)
   assert.equal(await p.title(), 'Daynity — Life, One Day at a Time')
   await click('Next scene')
@@ -55,6 +56,7 @@ try {
   await click('Next')
   await click('Finish')
   await p.waitForSelector('.today')
+  assert.equal(await p.locator('dialog[open]').count(), 0)
   await click('Quick log')
   await p.locator('dialog textarea').fill('water 2 + note demo')
   await click('Save selected entries')
@@ -62,6 +64,41 @@ try {
   await p.waitForFunction(() => !document.querySelector('.notice'))
   assert.equal((await data()).profile.name, '')
   assert.deepEqual((await data()).days, {})
+  const welcome = p.getByRole('dialog', { name: 'Welcome to Daynity' })
+  await welcome.waitFor()
+  const firstName = welcome.getByLabel('What should we call you?')
+  await p.waitForSelector('input[name="firstName"]:focus')
+  await firstName.fill('    ')
+  assert.equal(await btn('Continue').isDisabled(), true)
+  await firstName.fill('  Sam  ')
+  await firstName.press('Enter')
+  await welcome.waitFor({ state: 'hidden' })
+  assert.equal(await p.locator('.banner h1 em').innerText(), 'Sam')
+  await p.reload()
+  await p.waitForSelector('.today')
+  assert.equal(await welcome.count(), 0)
+  assert.equal((await data()).profile.name, 'Sam')
+  assert.deepEqual((await data()).days, {})
+
+  const guest = await browser.newPage({ viewport: { width: 320, height: 640 } })
+  try {
+    await guest.goto(base)
+    await guest.getByRole('link', { name: 'Open dashboard' }).click()
+    const prompt = guest.getByRole('dialog', { name: 'Welcome to Daynity' })
+    await prompt.waitFor()
+    assert.ok(await prompt.evaluate((el) => el.scrollWidth <= el.clientWidth))
+    await prompt.getByRole('button', { name: 'Skip' }).click()
+    await prompt.waitFor({ state: 'hidden' })
+    await guest.reload()
+    await guest.waitForSelector('.today')
+    assert.equal(await prompt.count(), 0)
+    assert.equal(await guest.locator('.banner h1 em').count(), 0)
+  } finally {
+    await guest.close()
+  }
+  console.log(
+    'First visit, name validation, greeting, mobile skip and reload passed',
+  )
   console.log(
     'Landing, scene controls, sandbox, tour and demo isolation passed',
   )
@@ -111,6 +148,7 @@ try {
   )
   await click('Customize')
   await click('Personal')
+  assert.equal(await p.getByPlaceholder('Your name').inputValue(), 'Sam')
   await p.getByPlaceholder('Your name').fill('Sample')
   await p.getByLabel('Birthday (optional)').fill('2001-05-14')
   await click('Golden Coast')
@@ -128,6 +166,7 @@ try {
   await click('Add tracker')
   await click('Move Water up')
   await click('Save changes')
+  assert.equal(await p.locator('.banner h1 em').innerText(), 'Sample')
   await click('Increase Tea')
   await click('Budget')
   await click('Save budget')

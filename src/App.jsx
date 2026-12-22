@@ -11,6 +11,7 @@ import {
   RotateCcw,
 } from 'lucide-react'
 import { Landing } from './components/Landing'
+import { Welcome } from './components/Welcome'
 import { Brand, Dialog, Footer } from './components/Common'
 import { Today } from './components/Widgets'
 import { QuickLog } from './components/QuickLog'
@@ -315,6 +316,11 @@ export default function App() {
   }
 
   const dashboard = ['today', 'insights'].includes(page)
+  const askForName =
+    dashboard &&
+    !demo &&
+    !mine.profile.name.trim() &&
+    !mine.profile.namePromptDone
   const pad = (n) => String(n).padStart(2, '0')
   const focusActiveOutside =
     page !== 'focus' &&
@@ -602,6 +608,18 @@ export default function App() {
       )}
 
       {(dashboard || page === 'focus') && <Footer />}
+
+      {askForName && (
+        <Welcome
+          scene={scene}
+          onContinue={(name) => {
+            setMine((prev) => ({
+              ...prev,
+              profile: { ...prev.profile, name, namePromptDone: true },
+            }))
+          }}
+        />
+      )}
 
       {quick && (
         <QuickLog

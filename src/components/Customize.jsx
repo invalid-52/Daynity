@@ -95,7 +95,12 @@ export function Customize({ db, save, close, demo, onStartTour, findWidget }) {
 
   function submit(e) {
     e.preventDefault()
-    const profile = { ...p, name: p.name.trim(), phrase: p.phrase.trim() }
+    const profile = {
+      ...p,
+      name: p.name.trim(),
+      namePromptDone: true,
+      phrase: p.phrase.trim(),
+    }
     if (
       !validate({ ...db, profile }) ||
       (profile.birthday && profile.birthday > dateKey(new Date()))

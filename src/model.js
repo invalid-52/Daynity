@@ -186,6 +186,7 @@ export const blankDay = (habits = []) => ({
 
 export const DEFAULT_PROFILE = {
   name: '',
+  namePromptDone: false,
   phrase: 'One thing at a time.',
   birthday: '',
   scene: 'meadow',
@@ -423,6 +424,7 @@ const optionalText = (x) => x == null || text(x)
 function validExtras(db) {
   const p = db.profile
   return (
+    (p.namePromptDone === undefined || typeof p.namePromptDone === 'boolean') &&
     optionalText(p.moodPrompt) &&
     [p.dayStart, p.dayEnd].every(optionalText) &&
     (p.glassMl == null || num(p.glassMl, 1, 10000)) &&

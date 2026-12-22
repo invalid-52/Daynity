@@ -1194,6 +1194,21 @@ dialog::backdrop {
 .modal h2 {
   font-size: 35px;
 }
+.welcome-form img {
+  width: 100%;
+  height: clamp(76px, 16svh, 128px);
+  object-fit: cover;
+  object-position: center 85%;
+  border-radius: 16px;
+}
+.modal .welcome-form label {
+  font-size: 17px;
+  gap: 10px;
+}
+.welcome-form .link {
+  min-height: 44px;
+  padding: 0 12px;
+}
 .modal form {
   display: flex;
   flex-direction: column;

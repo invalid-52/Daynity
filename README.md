@@ -12,6 +12,8 @@
 
 Daynity is a personal dashboard for planning your day, tracking everyday habits and looking back on the week. Start with a few things you care about and arrange them on one page. There’s no account to create, and your entries stay in your browser.
 
+The first time you open your dashboard, enter a first name or nickname for your daily greeting, or choose **Skip**. You can change it later in **Customize → Personal**.
+
 ## Features
 
 ### Today
