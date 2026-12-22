@@ -2,7 +2,7 @@
 
 **Life, one day at a time.** Daynity v1.0.0 brings planning, wellness, spending and reflection into one personal dashboard. Start with your own day or explore Mira’s fictional month in the guided sample.
 
-[Open Daynity](https://daynity.vercel.app/) · [Try the sample](https://daynity.vercel.app/#demo/today) · [View screenshots](https://github.com/invalid-52/Daynity/blob/v1.0.0/docs/screenshots/README.md)
+[Open Daynity](https://daynity.vercel.app/) · [Try the sample](https://daynity.vercel.app/#demo/today)
 
 ### Highlights
 
@@ -36,7 +36,7 @@ npm test
 npm run dev
 ```
 
-The documentation archive includes the guide, gallery, notices, changelog and release notes.
+The documentation archive includes the guide, notices, changelog and release notes.
 
 ### Limitations and future work
 

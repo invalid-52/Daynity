@@ -1,6 +1,6 @@
 # Contributing to Daynity
 
-Use a branch from `main` and keep the change focused. Explain the user problem, the behavior after the change and how you checked it. Include desktop and narrow-screen captures for visual changes. Use the [demo](https://daynity.vercel.app/#demo/today) for screenshots.
+Use a branch from `main` and keep the change focused. Explain the user problem, the behavior after the change and how you checked it. Check visual changes at desktop and phone widths using the [demo](https://daynity.vercel.app/#demo/today).
 
 ## Before a pull request
 

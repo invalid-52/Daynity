@@ -1,6 +1,6 @@
 # Daynity project guide
 
-[Live dashboard](https://daynity.vercel.app/) · [Sample tour](https://daynity.vercel.app/#demo/today) · [Gallery](screenshots/README.md) · [README](../README.md)
+[Live dashboard](https://daynity.vercel.app/) · [Sample tour](https://daynity.vercel.app/#demo/today) · [README](../README.md)
 
 ## Using Daynity
 
@@ -72,7 +72,7 @@ flowchart TD
 | `src/focusTimer.js`, `src/insightsEngine.js` | Timer transitions, summaries and experiment calculations                                 |
 | `src/styles.css`, `public/`                  | Responsive styles, brand, scenes, fonts, notices and offline shell                       |
 | `scripts/`, `tests/`, `.github/workflows/`   | Single-file packaging, checks and CI                                                     |
-| `docs/`                                      | Guide, release notes and demo gallery                                                    |
+| `docs/`                                      | Guide and release notes                                                                  |
 
 ## Storage and recovery
 
