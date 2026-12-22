@@ -1,4 +1,17 @@
-import { WIDGETS } from './model.js'
+import { DEFAULT_PROFILE, WIDGETS } from './model.js'
+
+export function fixedScene(profile, scene) {
+  return {
+    scene,
+    scheduleScenes: {
+      ...(profile.scheduleScenes || DEFAULT_PROFILE.scheduleScenes),
+      enabled: false,
+    },
+  }
+}
+
+const chooseScene = (scene) => (profile) =>
+  Object.assign(profile, fixedScene(profile, scene))
 
 export const NAMED_LAYOUTS = {
   Study: {
@@ -55,9 +68,7 @@ const RULES = [
       'fresh',
       'garden',
     ],
-    apply: (prop) => {
-      prop.scene = 'meadow'
-    },
+    apply: chooseScene('meadow'),
     label: 'Switch scene to Morning Meadow',
   },
   {
@@ -72,9 +83,7 @@ const RULES = [
       'beach',
       'bright',
     ],
-    apply: (prop) => {
-      prop.scene = 'coast'
-    },
+    apply: chooseScene('coast'),
     label: 'Switch scene to Golden Coast',
   },
   {
@@ -90,9 +99,7 @@ const RULES = [
       'stars',
       'evening',
     ],
-    apply: (prop) => {
-      prop.scene = 'alpine'
-    },
+    apply: chooseScene('alpine'),
     label: 'Switch scene to Alpine Night',
   },
   {
@@ -186,25 +193,19 @@ const NEGATIONS = [
     pattern: /\bkeep\s+(?:the\s+)?coast\b/i,
     key: 'keepCoast',
     label: 'Keep Golden Coast scene',
-    apply: (prop) => {
-      prop.scene = 'coast'
-    },
+    apply: chooseScene('coast'),
   },
   {
     pattern: /\bkeep\s+(?:the\s+)?meadow\b/i,
     key: 'keepMeadow',
     label: 'Keep Morning Meadow scene',
-    apply: (prop) => {
-      prop.scene = 'meadow'
-    },
+    apply: chooseScene('meadow'),
   },
   {
     pattern: /\bkeep\s+(?:the\s+)?alpine\b/i,
     key: 'keepAlpine',
     label: 'Keep Alpine Night scene',
-    apply: (prop) => {
-      prop.scene = 'alpine'
-    },
+    apply: chooseScene('alpine'),
   },
   {
     pattern: /\bkeep\s+(?:my\s+)?journal\b/i,
@@ -365,6 +366,10 @@ export function applyMoodProposals(profile, proposals) {
 
   next.hidden = [...hiddenSet].filter((w) => WIDGETS.includes(w))
   return next
+}
+
+export function sceneForNow(profile, now) {
+  return scheduledSceneForNow(profile, now) || profile.scene
 }
 
 export function scheduledSceneForNow(profile, now = new Date()) {

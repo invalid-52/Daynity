@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Sparkles, Download, Eye, EyeOff, ArrowUpRight } from 'lucide-react'
 import { Dialog, IconButton } from './Common'
-import { SCENES, dateKey } from '../model'
+import { SCENES, calendarLabel, dateKey } from '../model'
 import { weekInBloomPoints } from '../insightsEngine'
 
 const POSITIONS = {
@@ -69,11 +69,11 @@ export function WeekInBloom({
     : null
 
   function downloadPostcard() {
-    const startLabel = points[0].date.toLocaleDateString('en-GB', {
+    const startLabel = calendarLabel(points[0].date, {
       day: 'numeric',
       month: 'short',
     })
-    const endLabel = points[6].date.toLocaleDateString('en-GB', {
+    const endLabel = calendarLabel(points[6].date, {
       day: 'numeric',
       month: 'short',
       year: 'numeric',
@@ -103,7 +103,7 @@ export function WeekInBloom({
           const fill = p.recorded ? accent : 'none'
           const stroke = accent
           return `<circle cx="${x}" cy="${y}" r="${r}" fill="${fill}" stroke="${stroke}" stroke-width="2.5"/>
-            <text x="${x}" y="${y + 42}" text-anchor="middle" font-family="sans-serif" font-size="13" fill="${ink}">${p.date.toLocaleDateString('en-GB', { weekday: 'short' })}</text>`
+            <text x="${x}" y="${y + 42}" text-anchor="middle" font-family="sans-serif" font-size="13" fill="${ink}">${calendarLabel(p.date, { weekday: 'short' })}</text>`
         })
         .join('')}
       <text x="48" y="336" font-family="sans-serif" font-size="18" fill="${ink}">${lines.join('  ·  ') || 'Seven days on the calendar'}</text>
@@ -232,9 +232,7 @@ export function WeekInBloom({
               className={'bloom-day-btn ' + (isSel ? 'active' : '')}
               onClick={() => setSelectedKey(p.key)}
             >
-              <span>
-                {p.date.toLocaleDateString('en-GB', { weekday: 'short' })}
-              </span>
+              <span>{calendarLabel(p.date, { weekday: 'short' })}</span>
               <small>
                 {p.recorded
                   ? `${p.day.habits.filter((h) => h.done).length}h · ${p.day.focus || 0}m`
@@ -247,7 +245,7 @@ export function WeekInBloom({
 
       <div className="row" style={{ marginTop: 8 }}>
         <small className="muted">
-          {selectedPoint.date.toLocaleDateString('en-GB', {
+          {calendarLabel(selectedPoint.date, {
             weekday: 'long',
             day: 'numeric',
             month: 'short',
@@ -274,12 +272,12 @@ export function WeekInBloom({
           <div className="postcard-preview">
             <strong>Week in bloom</strong>
             <small>
-              {points[0].date.toLocaleDateString('en-GB', {
+              {calendarLabel(points[0].date, {
                 day: 'numeric',
                 month: 'short',
               })}{' '}
               –{' '}
-              {points[6].date.toLocaleDateString('en-GB', {
+              {calendarLabel(points[6].date, {
                 day: 'numeric',
                 month: 'short',
                 year: 'numeric',

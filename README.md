@@ -14,6 +14,8 @@ Daynity is a personal dashboard for planning your day, tracking everyday habits 
 
 The first time you open your dashboard, enter a first name or nickname for your daily greeting, or choose **Skip**. You can change it later in **Customize → Personal**.
 
+Your greeting, clock and daily entries follow your device’s time zone. A new day starts at local midnight, and past entries stay on the dates you logged them. Daynity doesn’t need location permission.
+
 ## Features
 
 ### Today
@@ -50,10 +52,10 @@ Explore a week, month, year or custom date range in a chart or table. Select a d
 
 Open **Customize** on Today or Insights to make the dashboard your own.
 
-- **Scenes** — Choose the green hills of Morning Meadow, the warm shoreline of Golden Coast or the dark blues of Alpine Night. You can switch scenes automatically by local time and choose light, dark or system appearance.
+- **Scenes** — New dashboards switch to Morning Meadow at 6 am, Golden Coast at noon and Alpine Night at 8 pm. Pick a scene to keep it all day. To resume the schedule, turn on **Customize → Set the mood → Auto-switch scene by local time**. You can also choose light, dark or system appearance.
 - **Set the mood** — Try `quiet night, deep focus`. Daynity suggests Alpine Night and moves planning, time and journal cards toward the top. Review each suggestion, uncheck any you don’t want, then select **Apply preview** and **Save changes**. The suggestions use local keyword rules.
 - **Widgets** — Search, reorder or hide cards without deleting their history. Build your own tracker for a checkbox, count, duration, rating or number. For example, create a count called “Pages read” and follow it in Insights.
-- **Personal settings** — Change your greeting, daily reminder, preferred currency, water serving size and wellness goals. Choose your first day of the week, clock format, text size and motion preferences.
+- **Personal settings** — Change your greeting, daily reminder, preferred currency, water serving size and wellness goals. Choose your first day of the week, text size and motion preferences. The clock follows your browser’s regional format by default. You can switch to a 12-hour or 24-hour display.
 - **Lighter days** — Select **Take it easy** on Today to choose one essential task and smaller habit goals just for the day. Your usual goals return tomorrow.
 
 For a quick starting point, choose a layout preset.

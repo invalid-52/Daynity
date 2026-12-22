@@ -3,12 +3,14 @@ import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import { chromium } from 'playwright-core'
 import { validate } from '../src/model.js'
+import { checkLocalTime } from './timezones.mjs'
 
 const base = process.argv[2] || 'http://127.0.0.1:4379/'
 const browser = await chromium.launch({ channel: process.argv[3] || 'msedge' })
 const errors = []
 const p = await browser.newPage({
   viewport: { width: 1440, height: 950 },
+  timezoneId: 'Asia/Kolkata',
   reducedMotion: 'reduce',
 })
 p.setDefaultTimeout(6000)
@@ -39,15 +41,20 @@ const route = async (hash, selector) => {
   await p.waitForSelector(selector)
 }
 try {
+  await checkLocalTime(browser, base)
   await p.goto(base)
   await p.waitForSelector('.marketing')
   assert.equal(await p.locator('dialog[open]').count(), 0)
   await p.evaluate(() => document.fonts.ready)
   assert.equal(await p.title(), 'Daynity — Life, One Day at a Time')
+  const initialScene = await p.locator('.app').getAttribute('data-scene')
+  const nextScene = { meadow: 'coast', coast: 'alpine', alpine: 'meadow' }[
+    initialScene
+  ]
   await click('Next scene')
-  await p.waitForSelector('.view[src*="coast"]')
+  await p.waitForSelector(`.view[src*="${nextScene}"]`)
   await click('Previous scene')
-  await p.waitForSelector('.app[data-scene="meadow"]')
+  await p.waitForSelector(`.app[data-scene="${initialScene}"]`)
   await click('Pause decorative motion')
   await click('Resume decorative motion')
   await click('Add glass')

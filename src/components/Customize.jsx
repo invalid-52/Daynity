@@ -27,9 +27,19 @@ import {
   NAMED_LAYOUTS,
   applyMoodProposals,
   parseMoodPrompt,
+  fixedScene,
+  sceneForNow,
 } from '../personalize'
 
-export function Customize({ db, save, close, demo, onStartTour, findWidget }) {
+export function Customize({
+  db,
+  now,
+  save,
+  close,
+  demo,
+  onStartTour,
+  findWidget,
+}) {
   const [tab, setTab] = useState(findWidget ? 'Widgets' : 'Mood')
   const [p, set] = useState(db.profile)
   const [error, warn] = useState('')
@@ -50,6 +60,7 @@ export function Customize({ db, save, close, demo, onStartTour, findWidget }) {
   const [restorePreview, setRestorePreview] = useState(null)
   const [csvPreviewOpen, setCsvPreviewOpen] = useState(false)
 
+  const scene = sceneForNow(p, now)
   const change = (patch) => set((old) => ({ ...old, ...patch }))
 
   const moodAnalysis = useMemo(
@@ -77,7 +88,7 @@ export function Customize({ db, save, close, demo, onStartTour, findWidget }) {
     setUndoProfile(p)
     const rest = WIDGETS.filter((w) => !tpl.topWidgets.includes(w))
     change({
-      scene: tpl.scene,
+      ...fixedScene(p, tpl.scene),
       order: [...tpl.topWidgets, ...rest],
       hidden: tpl.hidden,
       density: tpl.density,
@@ -249,7 +260,11 @@ export function Customize({ db, save, close, demo, onStartTour, findWidget }) {
                     rules)
                   </strong>
                   <small className="tag">
-                    {SCENES.find((s) => s.id === previewProfile.scene)?.name}
+                    {
+                      SCENES.find(
+                        (s) => s.id === sceneForNow(previewProfile, now),
+                      )?.name
+                    }
                   </small>
                 </div>
 
@@ -281,8 +296,8 @@ export function Customize({ db, save, close, demo, onStartTour, findWidget }) {
                         <button
                           type="button"
                           key={s.id}
-                          aria-pressed={p.scene === s.id}
-                          onClick={() => change({ scene: s.id })}
+                          aria-pressed={scene === s.id}
+                          onClick={() => change(fixedScene(p, s.id))}
                         >
                           {s.name}
                         </button>
@@ -366,6 +381,7 @@ export function Customize({ db, save, close, demo, onStartTour, findWidget }) {
                 checked={Boolean(p.scheduleScenes?.enabled)}
                 onChange={(e) =>
                   change({
+                    scene,
                     scheduleScenes: {
                       ...(p.scheduleScenes || DEFAULT_PROFILE.scheduleScenes),
                       enabled: e.target.checked,
@@ -373,8 +389,11 @@ export function Customize({ db, save, close, demo, onStartTour, findWidget }) {
                   })
                 }
               />
-              Auto-switch scene by local time (morning / afternoon / night)
+              Auto-switch scene by local time
             </label>
+            <small className="muted">
+              Choosing a scene turns off automatic switching.
+            </small>
           </div>
         )}
 
@@ -398,7 +417,7 @@ export function Customize({ db, save, close, demo, onStartTour, findWidget }) {
                 onChange={(e) => change({ phrase: e.target.value })}
               />
             </label>
-            <Picker scene={p.scene} select={(scene) => change({ scene })} />
+            <Picker scene={scene} select={(id) => change(fixedScene(p, id))} />
             <div className="fieldpair">
               <label>
                 Birthday (optional)
@@ -486,14 +505,28 @@ export function Customize({ db, save, close, demo, onStartTour, findWidget }) {
               />
               Show water volume in ml
             </label>
-            <label className="check">
-              <input
-                type="checkbox"
-                checked={Boolean(p.clock24)}
-                onChange={(e) => change({ clock24: e.target.checked })}
-              />
-              Use 24-hour clock
+            <label>
+              Clock format
+              <select
+                value={p.clock24 == null ? 'auto' : p.clock24 ? '24' : '12'}
+                onChange={(e) =>
+                  change({
+                    clock24:
+                      e.target.value === 'auto'
+                        ? null
+                        : e.target.value === '24',
+                  })
+                }
+              >
+                <option value="auto">Browser default</option>
+                <option value="12">12-hour</option>
+                <option value="24">24-hour</option>
+              </select>
             </label>
+            <small className="muted">
+              Using your device’s time zone (
+              {Intl.DateTimeFormat().resolvedOptions().timeZone}).
+            </small>
             <label className="check">
               <input
                 type="checkbox"

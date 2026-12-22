@@ -31,11 +31,17 @@ import { Dialog, IconButton, Landscape } from './Common'
 import {
   CATEGORIES,
   CURRENCIES,
+  calendarLabel,
   dateKey,
   dayFor,
+  daysBetween,
+  greetingFor,
   isHabitScheduledOn,
   lifeStats,
+  localDate,
+  localTime,
   money,
+  sleepHours,
   streakInfo,
   timeStats,
   total,
@@ -274,7 +280,7 @@ function Habits({ day, db, now, patch }) {
   )
 }
 
-function Water({ day, profile, patch }) {
+function Water({ day, profile, patch, now }) {
   const n = day.water
   const g = profile.waterGoal
   const glassMl = profile.glassMl || 250
@@ -290,10 +296,7 @@ function Water({ day, profile, patch }) {
               id: uid(),
               delta,
               ml: delta * glassMl,
-              ts: new Date().toLocaleTimeString([], {
-                hour: '2-digit',
-                minute: '2-digit',
-              }),
+              ts: localTime(now, profile.clock24),
             },
           ]
         : logs.slice(0, Math.max(0, logs.length - 1))
@@ -373,19 +376,13 @@ function Water({ day, profile, patch }) {
   )
 }
 
-function Sleep({ day, profile, patch }) {
+function Sleep({ day, profile, patch, now }) {
   const [bedDialog, setBedDialog] = useState(false)
   const [bed, setBed] = useState(day.sleepRange?.bed || '23:00')
   const [wake, setWake] = useState(day.sleepRange?.wake || '06:30')
   const current = day.sleep ?? 0
 
-  const calcHours = useMemo(() => {
-    const [bh, bm] = bed.split(':').map(Number)
-    const [wh, wm] = wake.split(':').map(Number)
-    let diff = wh * 60 + wm - (bh * 60 + bm)
-    if (diff < 0) diff += 24 * 60
-    return Math.round((diff / 60) * 2) / 2
-  }, [bed, wake])
+  const calcHours = bedDialog ? sleepHours(now, bed, wake) : null
 
   return (
     <article className="card sleep">
@@ -452,12 +449,13 @@ function Sleep({ day, profile, patch }) {
       {bedDialog && (
         <Dialog title="Bedtime & wake time" close={() => setBedDialog(false)}>
           <p className="muted">
-            Calculates overnight sleep duration in half-hour steps without
-            double counting.
+            Wake time is today in your device’s time zone. The total accounts
+            for daylight saving and rounds to the nearest half hour.
           </p>
           <form
             onSubmit={(e) => {
               e.preventDefault()
+              if (calcHours === null) return
               patch({ sleep: calcHours, sleepRange: { bed, wake } })
               setBedDialog(false)
             }}
@@ -483,9 +481,17 @@ function Sleep({ day, profile, patch }) {
               </label>
             </div>
             <p role="status">
-              Calculated duration: <strong>{calcHours} hours</strong>
+              {calcHours === null ? (
+                'Choose valid local times up to 24 hours apart.'
+              ) : (
+                <>
+                  Calculated duration: <strong>{calcHours} hours</strong>
+                </>
+              )}
             </p>
-            <button className="btn solid">Save sleep ({calcHours}h)</button>
+            <button className="btn solid" disabled={calcHours === null}>
+              Save sleep {calcHours !== null && `(${calcHours}h)`}
+            </button>
           </form>
         </Dialog>
       )}
@@ -858,10 +864,7 @@ function Life({ db, profile, now, settings, onUpdateMilestones }) {
       )}
 
       {milestones.slice(0, 2).map((m) => {
-        const diff = Math.round(
-          (new Date(m.date + 'T12:00:00') - new Date(todayKey + 'T12:00:00')) /
-            86400000,
-        )
+        const diff = daysBetween(now, localDate(m.date))
         return (
           <div className="row line" key={m.id} style={{ fontSize: 13 }}>
             <span>{m.title}</span>
@@ -1566,12 +1569,7 @@ export function Today({
     profile = db.profile
   const masked = profile.presentationMode
 
-  const greeting =
-    now.getHours() < 12
-      ? 'Good morning'
-      : now.getHours() < 17
-        ? 'Good afternoon'
-        : 'Good evening'
+  const greeting = greetingFor(now)
   const visible = profile.order.filter((w) => !profile.hidden.includes(w))
 
   // Check for most recent unacknowledged Note to tomorrow from a past day
@@ -1607,19 +1605,18 @@ export function Today({
         <div className="row">
           <span className="date">
             <Sun size={17} />
-            {now.toLocaleDateString('en-US', {
+            {calendarLabel(now, {
               weekday: 'long',
               month: 'long',
               day: 'numeric',
               year: 'numeric',
             })}
           </span>
-          <time>
-            {now.toLocaleTimeString('en-US', {
-              hour: '2-digit',
-              minute: '2-digit',
-              hour12: !profile.clock24,
-            })}
+          <time
+            dateTime={now.toISOString()}
+            title={Intl.DateTimeFormat().resolvedOptions().timeZone}
+          >
+            {localTime(now, profile.clock24)}
           </time>
         </div>
         <h1>

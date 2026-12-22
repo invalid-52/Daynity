@@ -40,7 +40,7 @@ import {
   saveFocusState,
   startFocus,
 } from './focusTimer'
-import { scheduledSceneForNow } from './personalize'
+import { fixedScene, sceneForNow } from './personalize'
 import './styles.css'
 
 const init = load()
@@ -72,14 +72,13 @@ export default function App() {
   })
   const [mine, setMine] = useState(init.db)
   const [sample, setSample] = useState(() =>
-    example(new Date(), init.db.profile.scene),
+    example(new Date(), init.db.profile.scene, init.db.profile.scheduleScenes),
   )
   const [editing, edit] = useState(false)
   const [widgetTarget, setWidgetTarget] = useState('')
   const [quick, openQuick] = useState(false)
   const [undoSnapshot, setUndoSnapshot] = useState(null)
   const [tourStep, setTourStep] = useState(-1)
-  const [manualSceneOverride, setManualSceneOverride] = useState(false)
   const [issue, setIssue] = useState(
     init.blocked
       ? 'Storage is unavailable or unreadable. Changes are temporary. Your previous data is untouched.'
@@ -98,9 +97,7 @@ export default function App() {
   const focusState = demo ? sampleFocus : mineFocus
   const setFocusState = demo ? setSampleFocus : setMineFocus
 
-  const scheduled =
-    !manualSceneOverride && scheduledSceneForNow(db.profile, now)
-  const scene = scheduled || db.profile.scene
+  const scene = sceneForNow(db.profile, now)
   const { quiet, pauseDecorations, appearance, textScale } = db.profile
   const link = (path) => '#' + (demo ? 'demo/' : '') + path
   const key = dateKey(now)
@@ -148,7 +145,6 @@ export default function App() {
       edit(false)
       openQuick(false)
       setUndoSnapshot(null)
-      setManualSceneOverride(false)
       routeTo(getRoute())
       tick(new Date())
     }
@@ -173,6 +169,7 @@ export default function App() {
     }
     window.addEventListener('hashchange', go)
     window.addEventListener('focus', sync)
+    window.addEventListener('pageshow', sync)
     window.addEventListener('storage', onStorage)
     document.addEventListener('visibilitychange', sync)
     const timer = setInterval(sync, 1000)
@@ -180,6 +177,7 @@ export default function App() {
       clearInterval(timer)
       window.removeEventListener('hashchange', go)
       window.removeEventListener('focus', sync)
+      window.removeEventListener('pageshow', sync)
       window.removeEventListener('storage', onStorage)
       document.removeEventListener('visibilitychange', sync)
     }
@@ -240,7 +238,10 @@ export default function App() {
         .getElementById(anchor)
         ?.scrollIntoView({ behavior: quiet ? 'instant' : 'auto' })
     else window.scrollTo({ top: 0, behavior: 'instant' })
-    if (page === 'home') setSample(example(new Date(), mine.profile.scene))
+    if (page === 'home')
+      setSample(
+        example(new Date(), mine.profile.scene, mine.profile.scheduleScenes),
+      )
   }, [route])
 
   // Persist personal dashboard state
@@ -258,18 +259,17 @@ export default function App() {
   }, [mine])
 
   function select(nextScene) {
-    setManualSceneOverride(true)
     const change = (prev) => ({
       ...prev,
-      profile: { ...prev.profile, scene: nextScene },
+      profile: { ...prev.profile, ...fixedScene(prev.profile, nextScene) },
     })
     save(change)
     if (page === 'home') setSample(change)
   }
 
   function patch(values) {
-    const today = dateKey(new Date())
-    save((prev) => updateDay(prev, today, values))
+    // Keep totals and their local day together if midnight falls between ticks.
+    save((prev) => updateDay(prev, key, values))
   }
 
   function applyQuickEntries(entries) {
@@ -643,11 +643,11 @@ export default function App() {
       {editing && (
         <Customize
           db={db}
+          now={now}
           demo={demo}
           findWidget={widgetTarget}
           save={save}
           close={() => {
-            setManualSceneOverride(false)
             setWidgetTarget('')
             edit(false)
           }}

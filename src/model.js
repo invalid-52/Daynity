@@ -72,6 +72,47 @@ export const dateKey = (date) =>
 
 export const localDate = (key) => new Date(key + 'T12:00:00')
 
+export function calendarLabel(date, options) {
+  return date.toLocaleDateString(globalThis.navigator?.language, {
+    calendar: 'gregory',
+    ...options,
+  })
+}
+
+export function localTime(date, clock24) {
+  return date.toLocaleTimeString(globalThis.navigator?.language, {
+    hour: '2-digit',
+    minute: '2-digit',
+    hourCycle: clock24 == null ? undefined : clock24 ? 'h23' : 'h12',
+  })
+}
+
+export function greetingFor(now) {
+  const hour = now.getHours()
+  if (hour < 6 || hour >= 22) return 'Good night'
+  if (hour < 12) return 'Good morning'
+  if (hour < 17) return 'Good afternoon'
+  return 'Good evening'
+}
+
+// Treat the selected day as the wake date. Subtract local instants so a
+// daylight-saving change during the night counts toward actual elapsed time.
+export function sleepHours(now, bed, wake) {
+  if (!bed || !wake) return null
+  const startDay = bed > wake ? shift(now, -1) : now
+  const start = new Date(dateKey(startDay) + 'T' + bed)
+  const end = new Date(dateKey(now) + 'T' + wake)
+  const hours = (end - start) / 3600000
+  if (!(hours >= 0 && hours <= 24)) return null
+  // A spring-forward gap can silently normalize a nonexistent local time.
+  if (
+    start.toTimeString().slice(0, 5) !== bed ||
+    end.toTimeString().slice(0, 5) !== wake
+  )
+    return null
+  return Math.round(hours * 2) / 2
+}
+
 export function shift(date, days) {
   return new Date(
     date.getFullYear(),
@@ -202,7 +243,7 @@ export const DEFAULT_PROFILE = {
   appearance: 'scene',
   textScale: 'normal',
   density: 'comfortable',
-  clock24: false,
+  clock24: null,
   weekStart: 1,
   dateFormat: 'auto',
   openTodayDirectly: false,
@@ -214,7 +255,7 @@ export const DEFAULT_PROFILE = {
   dayStart: '07:00',
   dayEnd: '22:00',
   scheduleScenes: {
-    enabled: false,
+    enabled: true,
     morning: '06:00',
     afternoon: '12:00',
     night: '20:00',
@@ -394,6 +435,7 @@ export function upgradeV1toV2(db) {
     ...base,
     profile: {
       ...base.profile,
+      scheduleScenes: { ...base.profile.scheduleScenes, enabled: false },
       ...db.profile,
       order,
       hidden,
@@ -425,6 +467,7 @@ function validExtras(db) {
   const p = db.profile
   return (
     (p.namePromptDone === undefined || typeof p.namePromptDone === 'boolean') &&
+    (p.clock24 == null || typeof p.clock24 === 'boolean') &&
     optionalText(p.moodPrompt) &&
     [p.dayStart, p.dayEnd].every(optionalText) &&
     (p.glassMl == null || num(p.glassMl, 1, 10000)) &&
@@ -565,7 +608,9 @@ export function validate(db) {
 }
 
 export function migrate(old) {
-  const date = new Date(old.lastDay)
+  const date = validDate(old.lastDay)
+    ? localDate(old.lastDay)
+    : new Date(old.lastDay)
   if (
     Number.isNaN(date.getTime()) ||
     !Array.isArray(old.habits) ||
@@ -679,13 +724,17 @@ export function load() {
   }
 }
 
-export function example(now, scene) {
+export function example(now, scene, scheduleScenes) {
   const db = fresh()
   Object.assign(db.profile, {
     name: 'Mira',
     phrase: 'Make space for the good stuff.',
     birthday: '2003-06-24',
     scene,
+    scheduleScenes: scheduleScenes || {
+      ...DEFAULT_PROFILE.scheduleScenes,
+      enabled: false,
+    },
     order: [...WIDGETS],
     hidden: ['Savings & Budgets', 'Custom trackers'],
   })

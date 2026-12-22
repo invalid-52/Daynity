@@ -18,6 +18,8 @@ import {
 } from 'lucide-react'
 import { Dialog, IconButton } from './Common'
 import {
+  calendarLabel,
+  localDate,
   dateKey,
   validDate,
   lastDays,
@@ -56,8 +58,7 @@ function valueText(v, metric, currency) {
   )
 }
 
-const short = (date) =>
-  date.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })
+const short = (date) => calendarLabel(date, { day: 'numeric', month: 'short' })
 
 export function Trend({ db, now, link, large = false, choose, selected }) {
   const [span, setSpan] = useState(7)
@@ -169,8 +170,7 @@ export function Trend({ db, now, link, large = false, choose, selected }) {
 
       {span === 'custom' &&
         (customStart > customEnd ||
-          dateKey(shift(new Date(customStart + 'T12:00:00'), 399)) <
-            customEnd) && (
+          dateKey(shift(localDate(customStart), 399)) < customEnd) && (
           <small role="alert">
             Choose an ordered range of up to 400 days. Longer ranges show the
             first 400 days.
@@ -254,7 +254,7 @@ export function Trend({ db, now, link, large = false, choose, selected }) {
                 </span>
                 <small>
                   {arr.length <= 7
-                    ? date.toLocaleDateString('en-GB', { weekday: 'short' })
+                    ? calendarLabel(date, { weekday: 'short' })
                     : i % 5 === 0 || i === arr.length - 1
                       ? date.getDate()
                       : ''}
@@ -336,7 +336,7 @@ export function Insights({ db, now, initial, onUpdateDb, link, scene }) {
   )
 
   function stepSelected(delta) {
-    const cur = new Date(selected + 'T12:00:00')
+    const cur = localDate(selected)
     choose(dateKey(shift(cur, delta)))
   }
 
@@ -531,7 +531,7 @@ export function Insights({ db, now, initial, onUpdateDb, link, scene }) {
           <div className="row">
             <h3>
               <CalendarDays />
-              {new Date(selected + 'T12:00:00').toLocaleDateString('en-GB', {
+              {calendarLabel(localDate(selected), {
                 dateStyle: 'full',
               })}
             </h3>

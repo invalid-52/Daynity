@@ -68,6 +68,7 @@ test('V1 to V2 upgrade is idempotent and preserves existing layout', () => {
   const v2 = upgradeV1toV2(v1)
   assert.equal(v2.version, 2)
   assert.equal(v2.profile.scene, 'coast')
+  assert.equal(v2.profile.scheduleScenes.enabled, false)
   assert.ok(v2.profile.hidden.includes('Life stats'))
   assert.equal(v2.profile.order.length, WIDGETS.length)
   assert.ok(validate(v2))
@@ -117,6 +118,8 @@ test('Mood prompt rules are deterministic, handle negations and preserve unknown
   const alpine = parseMoodPrompt('quiet night, deep focus', base)
   const alpineProf = applyMoodProposals(base, alpine.proposals)
   assert.equal(alpineProf.scene, 'alpine')
+  assert.equal(alpineProf.scheduleScenes.enabled, false)
+  assert.equal(base.scheduleScenes.enabled, true)
 
   const keepCoast = parseMoodPrompt(
     'Keep the coast, turn off motion, hide spending',
