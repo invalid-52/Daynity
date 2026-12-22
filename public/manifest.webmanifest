@@ -1,0 +1,15 @@
+{
+  "name": "Daynity — Life, one day at a time",
+  "short_name": "Daynity",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#F7F8F2",
+  "theme_color": "#184B35",
+  "icons": [
+    {
+      "src": "./brand/daynity.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}
